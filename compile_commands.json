@@ -1,0 +1,42 @@
+[
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/main.cpp -o build/main.o",
+    "file": "src/main.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/base_datos_cartas.cpp -o build/base_datos_cartas.o",
+    "file": "src/base_datos_cartas.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/estatus.cpp -o build/estatus.o",
+    "file": "src/estatus.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/funciones_cartas.cpp -o build/funciones_cartas.o",
+    "file": "src/funciones_cartas.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/funciones_cartas_full.cpp -o build/funciones_cartas_full.o",
+    "file": "src/funciones_cartas_full.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/funciones_combate.cpp -o build/funciones_combate.o",
+    "file": "src/funciones_combate.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/funciones_mini_energias.cpp -o build/funciones_mini_energias.o",
+    "file": "src/funciones_mini_energias.cpp"
+  },
+  {
+    "directory": "/home/chumbi/Proyectos/pokemon_tcg_island_A4",
+    "command": "arm-none-eabi-g++ -std=c++23 -fno-rtti -fno-exceptions -D__GBA__ -DBN_TOOLCHAIN_TAG=\"DKA\" -DMM_MMUTIL_DEVKITPRO_COMPAT -DBN_AUDIO_BACKEND_MAXMOD -DBN_DMG_AUDIO_BACKEND_DEFAULT -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/include -I/home/chumbi/Proyectos/pokemon_tcg_island_A4/build -I/home/chumbi/Proyectos/butano/butano/include -I/home/chumbi/Proyectos/butano/butano/hw/include -I/home/chumbi/Proyectos/butano/common/include -c src/funciones_mostrar_informacion.cpp -o build/funciones_mostrar_informacion.o",
+    "file": "src/funciones_mostrar_informacion.cpp"
+  }
+]

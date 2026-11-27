@@ -8,6 +8,7 @@
 struct EstadoJugador;
 namespace bn {
     class random;
+    class sprite_ptr;
 }
 
 // Contexto compartido durante el calculo de dano de un ataque
@@ -20,9 +21,30 @@ struct ContextoAtaque {
     bool ignora_efectos_defensor;
 };
 
+// Contexto compartido al jugar cartas de Entrenador o activar habilidades
+struct ContextoCarta {
+    EstadoJugador& jugador;
+    EstadoJugador& oponente;
+    int indice_mano;
+    bn::sprite_ptr& flecha;
+    bn::sprite_ptr& boton_usar;
+    bn::sprite_ptr& sprite_tope_deck;
+    int n_turno;
+    bn::random& random;
+};
+
+struct AtaqueResuelto {
+    IdCarta carta_origen;
+    int indice_ataque;
+};
+
 using FnCalcularDanho = void(*)(ContextoAtaque& ctx);
 using FnModificadorPasivo = void(*)(ContextoAtaque& ctx);
 using FnEfectoPostAtaque = void(*)(EstadoJugador& atacante, EstadoJugador& defensor, int slot_atacante, bn::random& random);
+using FnResolverAtaque = AtaqueResuelto(*)(const EstadoJugador& atacante, const EstadoJugador& defensor, IdCarta carta_actual, int indice_actual);
+using FnJugarCarta = bool(*)(ContextoCarta& ctx);
+using FnHabilidadActiva = bool(*)(ContextoCarta& ctx, int slot_origen);
+using FnAlUnirEnergia = void(*)(EstadoJugador& jug, int slot_objetivo);
 
 struct CostoAtaque {
     uint8_t num_energias;
@@ -31,7 +53,7 @@ struct CostoAtaque {
     const char* nombre_ataque;
     bool ignora_efectos_defensor;
     bool bloquea_proximo_turno;
-    bool copia_ataque_banca_fusion;
+    FnResolverAtaque on_resolver_ataque;
     FnCalcularDanho on_calcular_danho;
     FnEfectoPostAtaque on_post_ataque;
 };
@@ -51,15 +73,18 @@ struct InfoCarta {
     uint8_t retirada;       // Costo de retirada (0..5)
     uint8_t premios_al_caer;// 1 para normales, 2 para V, 3 para VMAX
     bool pasiva_unica_por_campo; // Si true, la pasiva solo aplica 1 vez aunque haya varias copias en mesa
-    FnModificadorPasivo on_modificar_ataque_propio;   // Ej. Herramientas del atacante (Cinturon Eleccion)
+    bool es_herramienta;         // True para Herramientas Pokemon (Cinturon Eleccion, etc.)
+    FnModificadorPasivo on_modificar_ataque_propio;   // Ej. Herramientas del atacante
     FnModificadorPasivo on_modificar_danho_recibido;  // Ej. Habilidades defensivas (Oricorio)
+    FnJugarCarta on_jugar;                            // Ej. Objetos y Partidarios
+    FnHabilidadActiva on_habilidad_activa;            // Ej. Genesect V
+    FnAlUnirEnergia on_al_unir_energia;               // Ej. Estadio Viejo Cementerio
     uint8_t num_ataques;
     CostoAtaque ataques[2];
     const bn::sprite_item* arte_full;
     int8_t offset_x_arte;
     int8_t offset_y_arte;
-    const char* const* lineas_texto;
-    uint8_t num_lineas;
+    const char* texto;
 
     constexpr bool es_pokemon() const {
         return tipo1 >= NORMAL_C && tipo1 <= VMAX_H;

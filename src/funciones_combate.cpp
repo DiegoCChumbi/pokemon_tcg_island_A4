@@ -65,7 +65,9 @@ void espera_b_soltado() {
   }
 }
 
-void mostrar_anuncio(bn::string_view mensaje, int frames = 55) {
+} // namespace
+
+void mostrar_anuncio(bn::string_view mensaje, int frames) {
   bn::vector<bn::sprite_ptr, 16> sprites;
   bn::sprite_text_generator text(common::variable_8x8_sprite_font);
   text.set_center_alignment();
@@ -73,6 +75,8 @@ void mostrar_anuncio(bn::string_view mensaje, int frames = 55) {
   text.generate(0, 0, mensaje, sprites);
   wait_frames(frames);
 }
+
+namespace {
 
 BN_CONST bn::fixed distancia_puntos(bn::fixed_point p1, bn::fixed_point p2) {
   bn::fixed dx = p2.x() - p1.x();
@@ -94,6 +98,8 @@ void reorganizar_mano(EstadoJugador &jug) {
     jug.mano_sprites[i].set_position(pos_inicial + separacion * i, y);
   }
 }
+
+} // namespace
 
 void agregar_a_mano(EstadoJugador &jug, IdCarta id) {
   if (jug.mano.full() || id == CARTA_NINGUNA) {
@@ -140,6 +146,14 @@ void robar_cartas(EstadoJugador &jug, bn::sprite_ptr &sprite_tope_deck,
   bn::core::update();
 }
 
+void colocar_basico_en_campo(EstadoJugador &jug, int slot, IdCarta id) {
+  if (slot >= 0 && slot < 6) {
+    jug.campo[slot].colocar_basico(id, pos_slot_campo(jug.quien, slot));
+  }
+}
+
+namespace {
+
 bool mano_tiene_basico(const EstadoJugador &jug) {
   for (IdCarta id : jug.mano) {
     if (obtener_info_carta(id).es_basico()) {
@@ -167,6 +181,8 @@ void ocultar_sprites_tablero(EstadoJugador &j1, EstadoJugador &j2,
   }
 }
 
+} // namespace
+
 // Intercambia dos slots del campo (El activo con uno de banca)
 void intercambiar_slots_campo(EstadoJugador &jug, int slot_a, int slot_b) {
   if (slot_a == slot_b || slot_a < 0 || slot_a >= 6 || slot_b < 0 ||
@@ -187,6 +203,8 @@ void intercambiar_slots_campo(EstadoJugador &jug, int slot_a, int slot_b) {
   jug.campo[slot_b].actualizar_posicion_visual(
       pos_slot_campo(jug.quien, slot_b));
 }
+
+namespace {
 
 // Cuando el Activo cae debilitado, manda sus cartas al descarte y promueve el
 // primer Pokemon de banca
@@ -239,6 +257,8 @@ void debilitar_slot(EstadoJugador &defensor, int slot_idx,
   }
 }
 
+} // namespace
+
 // ============================================================================
 // PIPELINE CENTRAL DE DAÑO Y EFECTOS ENCADENADOS (100% AGNOSTICO A LAS CARTAS)
 // ============================================================================
@@ -274,7 +294,7 @@ calcular_danho_ataque(const EstadoJugador &atacante, int slot_atacante_idx,
     return 0;
   }
 
-  // 2. Modificadores del Atacante (Herramienta unida + objetos de turno)
+  // 2. Modificadores del Atacante
   if (slot_atk.id_herramienta() != CARTA_NINGUNA) {
     const InfoCarta &info_tool = obtener_info_carta(slot_atk.id_herramienta());
     if (info_tool.on_modificar_ataque_propio != nullptr) {
@@ -286,7 +306,7 @@ calcular_danho_ataque(const EstadoJugador &atacante, int slot_atacante_idx,
     ctx.danho += int16_t(30 * atacante.caramelos_energeticos_turno);
   }
 
-  // 3. Debilidad y Resistencia (en el Pokemon Activo)
+  // 3. Debilidad y Resistencia
   if (slot_defensor_idx == 0) {
     if (info_def.debilidad != 0 &&
         info_def.debilidad == info_pokemon_atk.tipo2) {
@@ -298,8 +318,7 @@ calcular_danho_ataque(const EstadoJugador &atacante, int slot_atacante_idx,
     }
   }
 
-  // 4. Habilidades Pasivas del Defensor en todo su campo (sin hardcodear
-  // cartas)
+  // 4. Habilidades Pasivas del Defensor en todo su campo
   if (!ctx.ignora_efectos_defensor) {
     IdCarta pasivas_aplicadas[6] = {CARTA_NINGUNA};
     int num_unicas = 0;
@@ -333,6 +352,8 @@ calcular_danho_ataque(const EstadoJugador &atacante, int slot_atacante_idx,
   return ctx.danho > 0 ? ctx.danho : 0;
 }
 
+namespace {
+
 // Ejecuta un ataque completo con todos sus efectos secundarios
 void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
                      int indice_ataque, bn::random &random) {
@@ -346,28 +367,14 @@ void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
   IdCarta carta_origen_ataque = id_atk;
   int idx_ataque_real = indice_ataque;
 
-  // Si el ataque copia el mejor ataque de un Golpe Fusion en Banca
-  if (obtener_info_carta(id_atk)
-          .ataques[indice_ataque]
-          .copia_ataque_banca_fusion) {
-    int16_t mejor_danho = -1;
-    for (int i = 1; i < 6; ++i) {
-      if (atacante.campo[i].ocupado()) {
-        IdCarta id_banca = atacante.campo[i].id_carta();
-        const InfoCarta &info_b = obtener_info_carta(id_banca);
-        if (info_b.es_golpe_fusion() && id_banca != id_atk) {
-          for (int a = 0; a < info_b.num_ataques; ++a) {
-            int16_t d =
-                calcular_danho_ataque(atacante, 0, defensor, 0, id_banca, a);
-            if (d > mejor_danho) {
-              mejor_danho = d;
-              carta_origen_ataque = id_banca;
-              idx_ataque_real = a;
-            }
-          }
-        }
-      }
-    }
+  // Si el ataque delega/copia otro ataque, lo resuelve mediante su callback
+  const CostoAtaque &ataque_base =
+      obtener_info_carta(id_atk).ataques[indice_ataque];
+  if (ataque_base.on_resolver_ataque != nullptr) {
+    AtaqueResuelto resuelto = ataque_base.on_resolver_ataque(
+        atacante, defensor, id_atk, indice_ataque);
+    carta_origen_ataque = resuelto.carta_origen;
+    idx_ataque_real = resuelto.indice_ataque;
   }
 
   const InfoCarta &info_origen = obtener_info_carta(carta_origen_ataque);
@@ -404,9 +411,9 @@ void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
   }
 }
 
-// ============================================================================
-// NAVEGACIÓN DEL CURSOR EN EL TABLERO (Sin copias por valor en la pila)
-// ============================================================================
+// ====================================
+// NAVEGACIÓN DEL CURSOR EN EL TABLERO
+// ====================================
 bn::fixed_point mas_cercano(bn::fixed_point actual, const EstadoJugador &j_hum,
                             const EstadoJugador &j_opo, int direccion) {
   bn::fixed_point optimo = actual;
@@ -597,12 +604,14 @@ InfoSeleccionCursor obtener_carta_bajo_flecha(bn::fixed_point pos_flecha,
   return res;
 }
 
+} // namespace
+
 // ============================================================================
 // SELECTOR INTERACTIVO DE OBJETIVO EN EL CAMPO
 // ============================================================================
 int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
                            bn::sprite_ptr &flecha, int condicion,
-                           bool solo_banca = false) {
+                           bool solo_banca) {
   espera_a_soltado();
 
   bn::fixed_point pos_inicial = flecha.position();
@@ -660,6 +669,26 @@ int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
     bn::core::update();
   }
 }
+
+int elegir_objetivo_campo(EstadoJugador &quien_decide, EstadoJugador &objetivo,
+                          bn::sprite_ptr &flecha, int condicion,
+                          bool solo_banca) {
+  if (quien_decide.quien == JUGADOR) {
+    return seleccionar_slot_campo(quien_decide, objetivo, flecha, condicion,
+                                  solo_banca);
+  }
+  const EstadoJugador &campo_eval =
+      (condicion == DE_JUEGO_O) ? objetivo : quien_decide;
+  int inicio = solo_banca ? 1 : 0;
+  for (int s = inicio; s < 6; ++s) {
+    if (campo_eval.campo[s].ocupado()) {
+      return s;
+    }
+  }
+  return -1;
+}
+
+namespace {
 
 // ============================================================================
 // JUGAR UNA CARTA DE LA MANO DEL JUGADOR (Básicos, Evoluciones, Energías,
@@ -750,313 +779,74 @@ bool intentar_jugar_carta_mano(EstadoJugador &j_hum, EstadoJugador &j_opo,
               info.tipo2, pos_slot_campo(JUGADOR, slot_obj));
           j_hum.energia_unida_este_turno = true;
 
-          // Efecto de Estadio: Viejo Cementerio (20 daño si no es Psíquico)
-          if (estadio_activo == VIEJO_CEMENTERIO &&
-              obtener_info_carta(j_hum.campo[slot_obj].id_carta()).tipo2 !=
-                  PSIQUICO) {
-            j_hum.campo[slot_obj].recibir_danho(20);
-            mostrar_anuncio("Viejo Cementerio: -20 PS", 45);
+          // Efecto del Estadio activo al unir energia (callback en InfoCarta)
+          if (estadio_activo != CARTA_NINGUNA) {
+            const InfoCarta &info_est = obtener_info_carta(estadio_activo);
+            if (info_est.on_al_unir_energia != nullptr) {
+              info_est.on_al_unir_energia(j_hum, slot_obj);
+            }
           }
           return true;
         }
         break;
       }
 
-      // 4. CARTAS DE ENTRENADOR (OBJETO, PARTIDARIO, ESTADIO)
+      // 4. CARTAS DE ENTRENADOR (OBJETO, PARTIDARIO, ESTADIO - 100% GENERICO)
       if (info.tipo1 == NO_POKEMON) {
         if (info.tipo2 == PARTIDARIO && j_hum.partidario_usado_este_turno) {
           mostrar_anuncio("Solo 1 Partidario por turno", 45);
           break;
         }
 
-        // --- ESTADIO: Viejo Cementerio ---
-        if (id == VIEJO_CEMENTERIO) {
-          if (estadio_activo == VIEJO_CEMENTERIO) {
+        // Estadio genérico
+        if (info.tipo2 == ESTADIO) {
+          if (estadio_activo == id) {
             mostrar_anuncio("Estadio ya esta en juego", 45);
             break;
           }
           quitar_de_mano(j_hum, indice_mano);
-          estadio_activo = VIEJO_CEMENTERIO;
-          sprite_estadio =
-              crear_sprite_carta(VIEJO_CEMENTERIO, POS_TABLERO[18].x(),
-                                 POS_TABLERO[18].y(), false);
-          mostrar_anuncio("Viejo Cementerio en juego!", 45);
+          if (estadio_activo != CARTA_NINGUNA && !j_hum.descarte.full()) {
+            j_hum.descarte.push_back(estadio_activo);
+          }
+          estadio_activo = id;
+          sprite_estadio = crear_sprite_carta(id, POS_TABLERO[18].x(),
+                                              POS_TABLERO[18].y(), false);
+          bn::string<48> msg_est = info.nombre;
+          msg_est.append(" en juego!");
+          mostrar_anuncio(msg_est, 45);
           return true;
         }
 
-        // --- HERRAMIENTA: Cinturon Eleccion ---
-        if (id == CINTURON_ELECCION) {
+        // Herramienta Pokémon genérica
+        if (info.es_herramienta) {
           boton.set_visible(false);
           int slot_obj =
               seleccionar_slot_campo(j_hum, j_opo, flecha, DE_JUEGO_J, false);
           if (slot_obj != -1 &&
               j_hum.campo[slot_obj].id_herramienta() == CARTA_NINGUNA) {
             quitar_de_mano(j_hum, indice_mano);
-            j_hum.campo[slot_obj].unir_herramienta(CINTURON_ELECCION);
-            mostrar_anuncio("Cinturon Eleccion unido!", 45);
+            j_hum.campo[slot_obj].unir_herramienta(id);
+            bn::string<48> msg_tool = info.nombre;
+            msg_tool.append(" unido!");
+            mostrar_anuncio(msg_tool, 45);
             return true;
           }
           mostrar_anuncio("Ya tiene una herramienta", 45);
           break;
         }
 
-        // --- OBJETO: Pase de Combate VIP ---
-        if (id == PASE_COMBATE_VIP) {
-          if (n_turno != 1) {
-            mostrar_anuncio("Solo en tu primer turno!", 45);
-            break;
-          }
-          quitar_de_mano(j_hum, indice_mano);
-          j_hum.descarte.push_back(id);
-          int bajados = 0;
-          for (int k = 0; k < 2; ++k) {
-            int slot_b = j_hum.primer_slot_libre_banca();
-            if (slot_b == -1) {
-              break;
+        // Objetos y Partidarios delegados a su callback en InfoCarta
+        if (info.on_jugar != nullptr) {
+          ContextoCarta ctx{j_hum,   j_opo, indice_mano,
+                            flecha,  boton, sprite_tope_deck_j,
+                            n_turno, random};
+          if (info.on_jugar(ctx)) {
+            if (info.tipo2 == PARTIDARIO) {
+              j_hum.partidario_usado_este_turno = true;
             }
-            int idx_basico = -1;
-            // Prioriza Genesect V o Mew V
-            for (int d = 0; d < j_hum.deck.size(); ++d) {
-              if (obtener_info_carta(j_hum.deck[d]).es_basico()) {
-                idx_basico = d;
-                if (j_hum.deck[d] == GENESECT_V || j_hum.deck[d] == MEW_V) {
-                  break;
-                }
-              }
-            }
-            if (idx_basico != -1) {
-              IdCarta b_id = j_hum.deck[idx_basico];
-              j_hum.deck.erase(j_hum.deck.begin() + idx_basico);
-              j_hum.campo[slot_b].colocar_basico(
-                  b_id, pos_slot_campo(JUGADOR, slot_b));
-              ++bajados;
-            }
-          }
-          barajear_mazo(j_hum.deck, random);
-          mostrar_anuncio(bajados > 0 ? "VIP: Basicos a la Banca!"
-                                      : "No habia basicos en mazo",
-                          50);
-          return true;
-        }
-
-        // --- OBJETO: Caramelo Energetico ---
-        if (id == CARAMELO_ENERGETICO) {
-          quitar_de_mano(j_hum, indice_mano);
-          j_hum.descarte.push_back(id);
-          ++j_hum.caramelos_energeticos_turno;
-          mostrar_anuncio("+30 dano Golpe Fusion!", 45);
-          return true;
-        }
-
-        // --- OBJETO: Cristal Niebla ---
-        if (id == CRISTAL_NIEBLA) {
-          quitar_de_mano(j_hum, indice_mano);
-          j_hum.descarte.push_back(id);
-          int idx_encontrado = -1;
-          for (int d = 0; d < j_hum.deck.size(); ++d) {
-            const InfoCarta &c_info = obtener_info_carta(j_hum.deck[d]);
-            if (c_info.tipo2 == PSIQUICO &&
-                (c_info.es_basico() || c_info.tipo1 == ENERGIAS_BASICA)) {
-              idx_encontrado = d;
-              break;
-            }
-          }
-          if (idx_encontrado != -1) {
-            IdCarta encontrada = j_hum.deck[idx_encontrado];
-            j_hum.deck.erase(j_hum.deck.begin() + idx_encontrado);
-            agregar_a_mano(j_hum, encontrada);
-            barajear_mazo(j_hum.deck, random);
-            mostrar_anuncio("Cristal Niebla: Carta a mano!", 50);
-          } else {
-            barajear_mazo(j_hum.deck, random);
-            mostrar_anuncio("No se encontro carta Psiquica", 45);
-          }
-          return true;
-        }
-
-        // --- OBJETO: Ultra Ball ---
-        if (id == ULTRA_BALL) {
-          if (j_hum.mano.size() < 3) {
-            mostrar_anuncio("Necesitas 2 cartas mas!", 45);
-            break;
-          }
-          quitar_de_mano(j_hum, indice_mano);
-          j_hum.descarte.push_back(id);
-          // Descarta 2 cartas de la mano (las ultimas 2)
-          for (int k = 0; k < 2; ++k) {
-            IdCarta desc = quitar_de_mano(j_hum, j_hum.mano.size() - 1);
-            j_hum.descarte.push_back(desc);
-          }
-          // Busca un Pokemon en el mazo (prioriza Mew VMAX si hay Mew V en
-          // campo, sino Genesect V / Mew V)
-          bool tiene_mew_v = false;
-          for (int s = 0; s < 6; ++s) {
-            if (j_hum.campo[s].id_carta() == MEW_V) {
-              tiene_mew_v = true;
-            }
-          }
-          int idx_poke = -1;
-          for (int d = 0; d < j_hum.deck.size(); ++d) {
-            if (obtener_info_carta(j_hum.deck[d]).es_pokemon()) {
-              idx_poke = d;
-              if (tiene_mew_v && j_hum.deck[d] == MEW_VMAX) {
-                break;
-              }
-              if (!tiene_mew_v &&
-                  (j_hum.deck[d] == MEW_V || j_hum.deck[d] == GENESECT_V)) {
-                break;
-              }
-            }
-          }
-          if (idx_poke != -1) {
-            IdCarta p_id = j_hum.deck[idx_poke];
-            j_hum.deck.erase(j_hum.deck.begin() + idx_poke);
-            agregar_a_mano(j_hum, p_id);
-            bn::string<48> msg = "Ultra Ball: ";
-            msg.append(obtener_info_carta(p_id).nombre);
-            mostrar_anuncio(msg, 50);
-          }
-          barajear_mazo(j_hum.deck, random);
-          return true;
-        }
-
-        // --- OBJETO: Cramobot ---
-        if (id == CRAMOBOT) {
-          int idx_otro_objeto = -1;
-          for (int m = 0; m < j_hum.mano.size(); ++m) {
-            if (m != indice_mano) {
-              const InfoCarta &m_info = obtener_info_carta(j_hum.mano[m]);
-              if (m_info.tipo1 == NO_POKEMON && m_info.tipo2 == OBJETO) {
-                idx_otro_objeto = m;
-                break;
-              }
-            }
-          }
-          if (idx_otro_objeto == -1) {
-            mostrar_anuncio("Requiere descartar 1 Objeto", 45);
-            break;
-          }
-          // Quitar primero el mayor indice para no desplazar el otro
-          int primero =
-              indice_mano > idx_otro_objeto ? indice_mano : idx_otro_objeto;
-          int segundo =
-              indice_mano > idx_otro_objeto ? idx_otro_objeto : indice_mano;
-          j_hum.descarte.push_back(quitar_de_mano(j_hum, primero));
-          j_hum.descarte.push_back(quitar_de_mano(j_hum, segundo));
-
-          if (random.get_int(0, 2) == 1 && !j_hum.deck.empty()) {
-            robar_cartas(j_hum, sprite_tope_deck_j, 1);
-            barajear_mazo(j_hum.deck, random);
-            mostrar_anuncio("Cramobot: Cara! +1 carta", 50);
-          } else {
-            mostrar_anuncio("Cramobot: Cruz! Fallo", 50);
-          }
-          return true;
-        }
-
-        // --- OBJETO: Cambio ---
-        if (id == CAMBIO) {
-          if (j_hum.cantidad_en_campo() < 2) {
-            mostrar_anuncio("No tienes Pokemon en Banca", 45);
-            break;
-          }
-          boton.set_visible(false);
-          int slot_banca =
-              seleccionar_slot_campo(j_hum, j_opo, flecha, DE_JUEGO_J, true);
-          if (slot_banca > 0) {
-            quitar_de_mano(j_hum, indice_mano);
-            j_hum.descarte.push_back(id);
-            intercambiar_slots_campo(j_hum, 0, slot_banca);
-            mostrar_anuncio("Cambio realizado!", 45);
             return true;
           }
           break;
-        }
-
-        // --- OBJETO: Cuerda Huida ---
-        if (id == CUERDA_HUIDA) {
-          if (j_hum.cantidad_en_campo() < 2 && j_opo.cantidad_en_campo() < 2) {
-            mostrar_anuncio("Nadie tiene Banca para cambiar", 45);
-            break;
-          }
-          int slot_banca_j = -1;
-          if (j_hum.cantidad_en_campo() >= 2) {
-            boton.set_visible(false);
-            slot_banca_j =
-                seleccionar_slot_campo(j_hum, j_opo, flecha, DE_JUEGO_J, true);
-            if (slot_banca_j <= 0) {
-              break;
-            }
-          }
-          quitar_de_mano(j_hum, indice_mano);
-          j_hum.descarte.push_back(id);
-          // El rival cambia primero
-          for (int s = 1; s < 6; ++s) {
-            if (j_opo.campo[s].ocupado()) {
-              intercambiar_slots_campo(j_opo, 0, s);
-              break;
-            }
-          }
-          if (slot_banca_j > 0) {
-            intercambiar_slots_campo(j_hum, 0, slot_banca_j);
-          }
-          mostrar_anuncio("Cuerda Huida activada!", 45);
-          return true;
-        }
-
-        // --- PARTIDARIO: Ordenes de Jefes ---
-        if (id == ORDENES_DE_JEFES) {
-          if (j_opo.cantidad_en_campo() < 2) {
-            mostrar_anuncio("Rival no tiene Banca", 45);
-            break;
-          }
-          boton.set_visible(false);
-          int slot_rival =
-              seleccionar_slot_campo(j_hum, j_opo, flecha, DE_JUEGO_O, true);
-          if (slot_rival > 0) {
-            quitar_de_mano(j_hum, indice_mano);
-            j_hum.descarte.push_back(id);
-            j_hum.partidario_usado_este_turno = true;
-            intercambiar_slots_campo(j_opo, 0, slot_rival);
-            mostrar_anuncio("Ordenes de Jefes!", 45);
-            return true;
-          }
-          break;
-        }
-
-        // --- PARTIDARIO: Brillo de Camila ---
-        if (id == BRILLO_DE_CAMILA) {
-          if (j_hum.contar_golpe_fusion_en_campo() == 0) {
-            mostrar_anuncio("Sin Pokemon Golpe Fusion", 45);
-            break;
-          }
-          quitar_de_mano(j_hum, indice_mano);
-          j_hum.descarte.push_back(id);
-          j_hum.partidario_usado_este_turno = true;
-
-          int unidas = 0;
-          for (int s = 0; s < 6 && unidas < 2; ++s) {
-            if (j_hum.campo[s].ocupado() &&
-                obtener_info_carta(j_hum.campo[s].id_carta())
-                    .es_golpe_fusion()) {
-              for (int d = 0; d < j_hum.deck.size(); ++d) {
-                if (obtener_info_carta(j_hum.deck[d]).tipo1 ==
-                    ENERGIAS_BASICA) {
-                  uint8_t t_e = obtener_info_carta(j_hum.deck[d]).tipo2;
-                  j_hum.deck.erase(j_hum.deck.begin() + d);
-                  j_hum.campo[s].agrega_mini_energia(
-                      t_e, pos_slot_campo(JUGADOR, s));
-                  ++unidas;
-                  break;
-                }
-              }
-            }
-          }
-          barajear_mazo(j_hum.deck, random);
-          mostrar_anuncio(unidas > 0 ? "Brillo de Camila: +Energia!"
-                                     : "Sin energias en el mazo",
-                          50);
-          return true;
         }
       }
     }
@@ -1084,25 +874,21 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
 
   const InfoCarta &info = obtener_info_carta(slot.id_carta());
 
-  // 1. Si es Genesect V y no ha usado su habilidad este turno: Sistema de Golpe
-  // Fusión
-  if (slot.id_carta() == GENESECT_V && !slot.uso_habilidad()) {
-    int objetivo_mano = j_hum.contar_golpe_fusion_en_campo();
-    int a_robar = objetivo_mano - j_hum.mano.size();
-    if (a_robar > 0 && !j_hum.deck.empty()) {
-      slot.marcar_habilidad_usada(true);
-      mostrar_anuncio("Genesect V: Sistema Fusion!", 45);
-      robar_cartas(j_hum, sprite_tope_deck_j, a_robar);
-      if (slot_idx != 0) {
-        return false;
-      }
-    } else if (slot_idx != 0) {
-      mostrar_anuncio("Mano llena para Genesect V", 45);
+  // 1. Habilidad activa del Pokémon en campo
+  if (info.on_habilidad_activa != nullptr && !slot.uso_habilidad()) {
+    bn::sprite_ptr boton_dummy =
+        bn::sprite_items::boton_usar.create_sprite(flecha.x(), flecha.y());
+    boton_dummy.set_visible(false);
+    ContextoCarta ctx{j_hum,   j_opo,       -1,
+                      flecha,  boton_dummy, sprite_tope_deck_j,
+                      n_turno, random};
+    bool activada = info.on_habilidad_activa(ctx, slot_idx);
+    if (activada || slot_idx != 0) {
       return false;
     }
   }
 
-  // 2. Si es un Pokémon de la Banca (y no era Genesect V), opción de Retirar al
+  // 2. Si es un Pokémon de la Banca, opción de Retirar al
   // Activo hacia este slot
   if (slot_idx > 0) {
     if (j_hum.retirada_usada_este_turno) {
@@ -1185,33 +971,14 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
   robar_cartas(j_opo, carta_o, 1);
   wait_frames(25);
 
-  // 1. Si es su primer turno y tiene Pase de Combate VIP, lo usa
-  for (int i = 0; i < j_opo.mano.size(); ++i) {
-    if (j_opo.mano[i] == PASE_COMBATE_VIP && n_turno <= 2) {
-      quitar_de_mano(j_opo, i);
-      j_opo.descarte.push_back(PASE_COMBATE_VIP);
-      mostrar_anuncio("Rival uso Pase Combate VIP", 45);
-      for (int k = 0; k < 2; ++k) {
-        int slot_b = j_opo.primer_slot_libre_banca();
-        if (slot_b == -1) {
-          break;
-        }
-        for (int d = 0; d < j_opo.deck.size(); ++d) {
-          if (obtener_info_carta(j_opo.deck[d]).es_basico()) {
-            IdCarta b_id = j_opo.deck[d];
-            j_opo.deck.erase(j_opo.deck.begin() + d);
-            j_opo.campo[slot_b].colocar_basico(
-                b_id, pos_slot_campo(OPONENTE, slot_b));
-            break;
-          }
-        }
-      }
-      barajear_mazo(j_opo.deck, random);
-      break;
-    }
-  }
+  bn::sprite_ptr flecha_ia =
+      bn::sprite_items::flecha.create_sprite(POS_TABLERO[6]);
+  flecha_ia.set_visible(false);
+  bn::sprite_ptr boton_ia =
+      bn::sprite_items::boton_usar.create_sprite(POS_TABLERO[6]);
+  boton_ia.set_visible(false);
 
-  // 2. Bajar Pokémon Básicos de la mano a la Banca
+  // 1. Bajar Pokémon Básicos de la mano a la Banca
   for (int i = j_opo.mano.size() - 1; i >= 0; --i) {
     if (obtener_info_carta(j_opo.mano[i]).es_basico()) {
       int slot_b =
@@ -1225,7 +992,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
     }
   }
 
-  // 3. Evolucionar Pokémon en mesa si tiene la evolución en mano
+  // 2. Evolucionar Pokémon en mesa si tiene la evolución en mano
   for (int i = j_opo.mano.size() - 1; i >= 0; --i) {
     const InfoCarta &info_m = obtener_info_carta(j_opo.mano[i]);
     if (info_m.es_pokemon() && info_m.stage > 0) {
@@ -1235,15 +1002,75 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
             !j_opo.campo[s].es_recien_jugado()) {
           IdCarta evo_id = quitar_de_mano(j_opo, i);
           j_opo.campo[s].evolucionar(evo_id, pos_slot_campo(OPONENTE, s));
-          mostrar_anuncio("Rival evoluciono a Mew VMAX!", 50);
+          bn::string<48> msg_evo = "Rival evoluciono a ";
+          msg_evo.append(info_m.nombre);
+          mostrar_anuncio(msg_evo, 50);
           break;
         }
       }
     }
   }
 
+  // 3. Jugar Entrenadores (Estadios, Herramientas, Objetos y Partidarios)
+  for (int i = j_opo.mano.size() - 1; i >= 0; --i) {
+    if (i >= j_opo.mano.size()) {
+      continue;
+    }
+    IdCarta id_m = j_opo.mano[i];
+    const InfoCarta &info_m = obtener_info_carta(id_m);
+    if (info_m.tipo1 != NO_POKEMON) {
+      continue;
+    }
+
+    if (info_m.tipo2 == ESTADIO) {
+      if (estadio_activo != id_m) {
+        quitar_de_mano(j_opo, i);
+        if (estadio_activo != CARTA_NINGUNA && !j_opo.descarte.full()) {
+          j_opo.descarte.push_back(estadio_activo);
+        }
+        estadio_activo = id_m;
+        sprite_estadio = crear_sprite_carta(id_m, POS_TABLERO[18].x(),
+                                            POS_TABLERO[18].y(), false);
+        bn::string<48> msg_est = "Rival jugo ";
+        msg_est.append(info_m.nombre);
+        mostrar_anuncio(msg_est, 45);
+      }
+      continue;
+    }
+
+    if (info_m.es_herramienta) {
+      if (j_opo.campo[0].ocupado() &&
+          j_opo.campo[0].id_herramienta() == CARTA_NINGUNA) {
+        quitar_de_mano(j_opo, i);
+        j_opo.campo[0].unir_herramienta(id_m);
+        bn::string<48> msg_tool = "Rival unio ";
+        msg_tool.append(info_m.nombre);
+        mostrar_anuncio(msg_tool, 45);
+      }
+      continue;
+    }
+
+    if (info_m.tipo2 == PARTIDARIO && j_opo.partidario_usado_este_turno) {
+      continue;
+    }
+
+    if (info_m.on_jugar != nullptr) {
+      ContextoCarta ctx{j_opo,    j_hum,   i,       flecha_ia,
+                        boton_ia, carta_o, n_turno, random};
+      if (info_m.on_jugar(ctx)) {
+        if (info_m.tipo2 == PARTIDARIO) {
+          j_opo.partidario_usado_este_turno = true;
+        }
+        // Si la carta modifico la mano (ej. Ultra Ball), ajustamos el indice
+        if (i >= j_opo.mano.size()) {
+          i = j_opo.mano.size();
+        }
+      }
+    }
+  }
+
   // 4. Unir Energía Básica (prioriza al Activo si le falta energía para atacar,
-  // si no a Mew V / VMAX en banca)
+  // si no a banca)
   for (int i = 0; i < j_opo.mano.size(); ++i) {
     const InfoCarta &info_m = obtener_info_carta(j_opo.mano[i]);
     if (info_m.tipo1 == ENERGIAS_BASICA && !j_opo.energia_unida_este_turno) {
@@ -1258,72 +1085,33 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         }
       }
       quitar_de_mano(j_opo, i);
-      j_opo.campo[slot_destino].agrega_mini_energia(
-          info_m.tipo2, pos_slot_campo(OPONENTE, slot_destino));
+      j_opo.unir_energia_a_slot(slot_destino, info_m.tipo2);
       j_opo.energia_unida_este_turno = true;
-      if (estadio_activo == VIEJO_CEMENTERIO &&
-          obtener_info_carta(j_opo.campo[slot_destino].id_carta()).tipo2 !=
-              PSIQUICO) {
-        j_opo.campo[slot_destino].recibir_danho(20);
+      if (estadio_activo != CARTA_NINGUNA) {
+        const InfoCarta &info_est = obtener_info_carta(estadio_activo);
+        if (info_est.on_al_unir_energia != nullptr) {
+          info_est.on_al_unir_energia(j_opo, slot_destino);
+        }
       }
       mostrar_anuncio("Rival unio Energia", 40);
       break;
     }
   }
 
-  // 5. Usar Cinturón Elección, Cristal Niebla, Caramelo Energético y Brillo de
-  // Camila
-  for (int i = j_opo.mano.size() - 1; i >= 0; --i) {
-    IdCarta id_m = j_opo.mano[i];
-    if (id_m == CINTURON_ELECCION && j_opo.campo[0].ocupado() &&
-        j_opo.campo[0].id_herramienta() == CARTA_NINGUNA) {
-      quitar_de_mano(j_opo, i);
-      j_opo.campo[0].unir_herramienta(CINTURON_ELECCION);
-      mostrar_anuncio("Rival unio Cinturon Eleccion", 45);
-    } else if (id_m == CARAMELO_ENERGETICO &&
-               j_opo.campo[0].puede_pagar_ataque(0)) {
-      quitar_de_mano(j_opo, i);
-      j_opo.descarte.push_back(CARAMELO_ENERGETICO);
-      ++j_opo.caramelos_energeticos_turno;
-      mostrar_anuncio("Rival uso Caramelo Energetico", 45);
-    } else if (id_m == BRILLO_DE_CAMILA && !j_opo.partidario_usado_este_turno) {
-      quitar_de_mano(j_opo, i);
-      j_opo.descarte.push_back(BRILLO_DE_CAMILA);
-      j_opo.partidario_usado_este_turno = true;
-      for (int d = 0; d < j_opo.deck.size(); ++d) {
-        if (obtener_info_carta(j_opo.deck[d]).tipo1 == ENERGIAS_BASICA) {
-          uint8_t t_e = obtener_info_carta(j_opo.deck[d]).tipo2;
-          j_opo.deck.erase(j_opo.deck.begin() + d);
-          j_opo.campo[0].agrega_mini_energia(t_e, pos_slot_campo(OPONENTE, 0));
-          break;
-        }
-      }
-      barajear_mazo(j_opo.deck, random);
-      mostrar_anuncio("Rival uso Brillo de Camila", 45);
-    } else if (id_m == VIEJO_CEMENTERIO && estadio_activo != VIEJO_CEMENTERIO) {
-      quitar_de_mano(j_opo, i);
-      estadio_activo = VIEJO_CEMENTERIO;
-      sprite_estadio = crear_sprite_carta(VIEJO_CEMENTERIO, POS_TABLERO[18].x(),
-                                          POS_TABLERO[18].y(), false);
-      mostrar_anuncio("Rival jugo Viejo Cementerio", 45);
-    }
-  }
-
-  // 6. Activar habilidad de Genesect V en campo si puede robar
+  // 5. Activar habilidades activas en campo
   for (int s = 0; s < 6; ++s) {
-    if (j_opo.campo[s].ocupado() && j_opo.campo[s].id_carta() == GENESECT_V &&
-        !j_opo.campo[s].uso_habilidad()) {
-      int obj = j_opo.contar_golpe_fusion_en_campo();
-      int robar = obj - j_opo.mano.size();
-      if (robar > 0 && !j_opo.deck.empty()) {
-        j_opo.campo[s].marcar_habilidad_usada(true);
-        mostrar_anuncio("Rival: Sistema Golpe Fusion", 45);
-        robar_cartas(j_opo, carta_o, robar);
-      }
+    if (!j_opo.campo[s].ocupado() || j_opo.campo[s].uso_habilidad()) {
+      continue;
+    }
+    const InfoCarta &info_s = obtener_info_carta(j_opo.campo[s].id_carta());
+    if (info_s.on_habilidad_activa != nullptr) {
+      ContextoCarta ctx{j_opo,    j_hum,   -1,      flecha_ia,
+                        boton_ia, carta_o, n_turno, random};
+      info_s.on_habilidad_activa(ctx, s);
     }
   }
 
-  // 7. Fase de Ataque de la IA
+  // 6. Fase de Ataque de la IA
   SlotPokemon &activo_ia = j_opo.campo[0];
   if (activo_ia.ocupado() && !activo_ia.bloqueado_atacar()) {
     const InfoCarta &info_act = obtener_info_carta(activo_ia.id_carta());
@@ -1345,11 +1133,11 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
 }
 
 // ============================================================================
-// SETEO INICIAL (Colocar Pokémon Básicos antes de empezar la partida)
+// SETEO INICIAL
 // ============================================================================
 void seteo_inicial(EstadoJugador &j_hum, EstadoJugador &j_opo,
                    bn::random &random) {
-  // 1. La IA busca su primer Pokémon Básico en mano (sin asumir el índice 4)
+  // 1. La IA busca su primer Pokémon Básico en mano
   int idx_basico_ia = 0;
   for (int i = 0; i < j_opo.mano.size(); ++i) {
     if (obtener_info_carta(j_opo.mano[i]).es_basico()) {
@@ -1480,7 +1268,7 @@ void seteo_inicial(EstadoJugador &j_hum, EstadoJugador &j_opo,
 }
 
 // ============================================================================
-// TURNO DEL JUGADOR HUMANO
+// TURNO DEL JUGADOR
 // ============================================================================
 void turno_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
                    bn::sprite_ptr &carta_j, IdCarta &estadio_activo,
@@ -1598,8 +1386,6 @@ void turno_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
         }
         actualizado = true;
       } else {
-        // Consulta de cantidad de cartas en Deck / Descarte / Premios (con
-        // bn::core::update() corregido)
         int informacion = -1;
         if (flecha.position() == POS_TABLERO[12]) {
           informacion = j_hum.deck.size();

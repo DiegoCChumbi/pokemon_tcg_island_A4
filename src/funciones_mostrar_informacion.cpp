@@ -20,6 +20,8 @@
 
 namespace {
 
+constexpr int MAX_ANCHO_TEXTO_PX = 116;
+
 bn::vector<bn::sprite_ptr, 10> imprime_energias_costo(const CostoAtaque& ataque, int x, int y) {
     bn::vector<bn::sprite_ptr, 10> imagenes;
     if(ataque.num_energias == 0) {
@@ -31,6 +33,84 @@ bn::vector<bn::sprite_ptr, 10> imprime_energias_costo(const CostoAtaque& ataque,
         x += 5;
     }
     return imagenes;
+}
+
+// Divide una unica cadena por '\n' y aplica word-wrap automatico en pixeles
+int generar_texto_con_wrap(bn::sprite_text_generator& text_gen, const char* texto_cstr,
+                           int x, int& y, int& y_segundo_ataque,
+                           bn::vector<bn::sprite_ptr, 96>& text_sprites,
+                           int max_sprites) {
+    if(texto_cstr == nullptr) {
+        return 0;
+    }
+
+    bn::string_view full(texto_cstr);
+    int n = full.size();
+    int pos = 0;
+    int lineas_generadas = 0;
+
+    while(pos <= n) {
+        // Encontrar el fin del parrafo actual (hasta '\n' o fin de cadena)
+        int fin_parrafo = pos;
+        while(fin_parrafo < n && full[fin_parrafo] != '\n') {
+            ++fin_parrafo;
+        }
+
+        bn::string_view parrafo = full.substr(pos, fin_parrafo - pos);
+
+        if(parrafo == "---") {
+            y_segundo_ataque = y;
+        } else if(parrafo.empty() || parrafo == " ") {
+            y += 14;
+            ++lineas_generadas;
+        } else {
+            // Word-wrap por ancho real en pixeles
+            int ini_linea = 0;
+            int len_p = parrafo.size();
+            while(ini_linea < len_p) {
+                int mejor_fin = ini_linea;
+                int ultimo_espacio = -1;
+                int cur = ini_linea;
+
+                while(cur < len_p) {
+                    if(parrafo[cur] == ' ') {
+                        ultimo_espacio = cur;
+                    }
+                    bn::string_view cand = parrafo.substr(ini_linea, cur - ini_linea + 1);
+                    if(text_gen.width(cand) > MAX_ANCHO_TEXTO_PX) {
+                        break;
+                    }
+                    mejor_fin = cur + 1;
+                    ++cur;
+                }
+
+                // Si no cupo todo el parrafo restante y encontramos un espacio, cortar en el espacio
+                if(mejor_fin < len_p && ultimo_espacio > ini_linea) {
+                    mejor_fin = ultimo_espacio;
+                }
+                // Evitar bucle infinito si una sola palabra supera MAX_ANCHO_TEXTO_PX
+                if(mejor_fin == ini_linea) {
+                    mejor_fin = ini_linea + 1;
+                }
+
+                bn::string_view linea = parrafo.substr(ini_linea, mejor_fin - ini_linea);
+                if(text_sprites.size() < max_sprites) {
+                    text_gen.generate(x, y, linea, text_sprites);
+                }
+                y += 14;
+                ++lineas_generadas;
+
+                ini_linea = mejor_fin;
+                while(ini_linea < len_p && parrafo[ini_linea] == ' ') {
+                    ++ini_linea;
+                }
+            }
+        }
+
+        pos = fin_parrafo + 1;
+    }
+
+    return lineas_generadas;
 }
 
 } // namespace
@@ -84,17 +164,8 @@ void mostrar_informacion(IdCarta id) {
         ps_texto.append(bn::to_string<16>(actual.ps));
         text_gen.generate(-6, -61, ps_texto, text_sprites);
 
-        for(int i = 0; i < actual.num_lineas; ++i) {
-            bn::string_view linea(actual.lineas_texto[i]);
-            if(linea == "---") {
-                y_segundo_ataque = y;
-            } else {
-                if(text_sprites.size() < 86) {
-                    text_gen.generate(-6, y, linea, text_sprites);
-                }
-                y += 14;
-            }
-        }
+        int num_lineas = generar_texto_con_wrap(
+            text_gen, actual.texto, -6, y, y_segundo_ataque, text_sprites, 86);
 
         if(actual.debilidad != 0 && text_sprites.size() < 90) {
             text_gen.generate(5, y + 14, "x2", text_sprites);
@@ -149,7 +220,7 @@ void mostrar_informacion(IdCarta id) {
         }
 
         int y_max = -4;
-        int y_min = -int(actual.num_lineas) * 14 + 81;
+        int y_min = -num_lineas * 14 + 81;
         int y_act = -6;
 
         while(!bn::keypad::l_released() && !bn::keypad::b_pressed()) {
@@ -192,17 +263,14 @@ void mostrar_informacion(IdCarta id) {
         }
     } else {
         int y = -50;
+        int dummy_y2 = y;
         text_gen.generate(-6, -75, actual.nombre, text_sprites);
 
-        for(int i = 0; i < actual.num_lineas; ++i) {
-            if(text_sprites.size() < 90) {
-                text_gen.generate(-6, y, actual.lineas_texto[i], text_sprites);
-            }
-            y += 14;
-        }
+        int num_lineas = generar_texto_con_wrap(
+            text_gen, actual.texto, -6, y, dummy_y2, text_sprites, 90);
 
         int y_max = -4;
-        int y_min = -int(actual.num_lineas) * 14 + 100;
+        int y_min = -num_lineas * 14 + 100;
         int y_act = -6;
 
         while(!bn::keypad::l_released() && !bn::keypad::b_pressed()) {

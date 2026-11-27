@@ -51,10 +51,10 @@ funciones_cartas_full.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_affine_mat_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_double_size_mode.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_no_pokemon_base.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_normal_base.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_v_base.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_vmax_base.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_no_pokemon_base.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_normal_agua.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_normal_dragon.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_normal_electrico.h \
@@ -82,8 +82,8 @@ funciones_cartas_full.o: \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_vmax_planta.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_vmax_psiquico.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_vmax_siniestro.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_no_pokemon_partidario.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_no_pokemon_estadio.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_no_pokemon_partidario.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_full_agua.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_full_electrico.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_full_fuego.h \
@@ -143,10 +143,10 @@ funciones_cartas_full.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_affine_mat_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_double_size_mode.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_no_pokemon_base.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_normal_base.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_v_base.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_vmax_base.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_full_no_pokemon_base.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_normal_agua.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_normal_dragon.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_normal_electrico.h:
@@ -174,8 +174,8 @@ funciones_cartas_full.o: \
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_vmax_planta.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_vmax_psiquico.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_vmax_siniestro.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_no_pokemon_partidario.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_no_pokemon_estadio.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_full_no_pokemon_partidario.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_full_agua.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_full_electrico.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_full_fuego.h:

@@ -5,10 +5,10 @@
 #include "bn_sprite_palette_item.h"
 
 // Bases
+#include "bn_sprite_items_full_no_pokemon_base.h"
 #include "bn_sprite_items_full_normal_base.h"
 #include "bn_sprite_items_full_v_base.h"
 #include "bn_sprite_items_full_vmax_base.h"
-#include "bn_sprite_items_full_no_pokemon_base.h"
 
 // Paletas normal
 #include "bn_sprite_palette_items_p_full_normal_agua.h"
@@ -44,8 +44,8 @@
 #include "bn_sprite_palette_items_p_full_vmax_siniestro.h"
 
 // Paletas no pokemon
-#include "bn_sprite_palette_items_p_full_no_pokemon_partidario.h"
 #include "bn_sprite_palette_items_p_full_no_pokemon_estadio.h"
+#include "bn_sprite_palette_items_p_full_no_pokemon_partidario.h"
 
 // Energias basicas full
 #include "bn_sprite_items_energia_full_agua.h"
@@ -59,8 +59,9 @@
 
 namespace {
 
-constexpr const bn::sprite_palette_item* PALETAS_FULL_NORMAL[11] = {
-    nullptr, nullptr,
+constexpr const bn::sprite_palette_item *PALETAS_FULL_NORMAL[11] = {
+    nullptr,
+    nullptr,
     &bn::sprite_palette_items::p_full_normal_agua,
     &bn::sprite_palette_items::p_full_normal_dragon,
     &bn::sprite_palette_items::p_full_normal_electrico,
@@ -69,11 +70,11 @@ constexpr const bn::sprite_palette_item* PALETAS_FULL_NORMAL[11] = {
     &bn::sprite_palette_items::p_full_normal_metal,
     &bn::sprite_palette_items::p_full_normal_planta,
     &bn::sprite_palette_items::p_full_normal_psiquico,
-    &bn::sprite_palette_items::p_full_normal_siniestro
-};
+    &bn::sprite_palette_items::p_full_normal_siniestro};
 
-constexpr const bn::sprite_palette_item* PALETAS_FULL_V[11] = {
-    nullptr, nullptr,
+constexpr const bn::sprite_palette_item *PALETAS_FULL_V[11] = {
+    nullptr,
+    nullptr,
     &bn::sprite_palette_items::p_full_v_agua,
     &bn::sprite_palette_items::p_full_v_dragon,
     &bn::sprite_palette_items::p_full_v_electrico,
@@ -82,11 +83,11 @@ constexpr const bn::sprite_palette_item* PALETAS_FULL_V[11] = {
     &bn::sprite_palette_items::p_full_v_metal,
     &bn::sprite_palette_items::p_full_v_planta,
     &bn::sprite_palette_items::p_full_v_psiquico,
-    &bn::sprite_palette_items::p_full_v_siniestro
-};
+    &bn::sprite_palette_items::p_full_v_siniestro};
 
-constexpr const bn::sprite_palette_item* PALETAS_FULL_VMAX[11] = {
-    nullptr, nullptr,
+constexpr const bn::sprite_palette_item *PALETAS_FULL_VMAX[11] = {
+    nullptr,
+    nullptr,
     &bn::sprite_palette_items::p_full_vmax_agua,
     &bn::sprite_palette_items::p_full_vmax_dragon,
     &bn::sprite_palette_items::p_full_vmax_electrico,
@@ -95,11 +96,11 @@ constexpr const bn::sprite_palette_item* PALETAS_FULL_VMAX[11] = {
     &bn::sprite_palette_items::p_full_vmax_metal,
     &bn::sprite_palette_items::p_full_vmax_planta,
     &bn::sprite_palette_items::p_full_vmax_psiquico,
-    &bn::sprite_palette_items::p_full_vmax_siniestro
-};
+    &bn::sprite_palette_items::p_full_vmax_siniestro};
 
-constexpr const bn::sprite_item* SPRITES_FULL_ENERGIA[11] = {
-    nullptr, nullptr,
+constexpr const bn::sprite_item *SPRITES_FULL_ENERGIA[11] = {
+    nullptr,
+    nullptr,
     &bn::sprite_items::energia_full_agua,
     nullptr,
     &bn::sprite_items::energia_full_electrico,
@@ -108,76 +109,81 @@ constexpr const bn::sprite_item* SPRITES_FULL_ENERGIA[11] = {
     &bn::sprite_items::energia_full_metal,
     &bn::sprite_items::energia_full_planta,
     &bn::sprite_items::energia_full_psiquico,
-    &bn::sprite_items::energia_full_siniestro
-};
+    &bn::sprite_items::energia_full_siniestro};
 
-void agregar_marco_triple(const bn::sprite_item& base_item, const bn::sprite_palette_item* paleta,
-                          int x, int y, bn::vector<bn::sprite_ptr, 4>& imagen) {
-    for(int n = 0; n < 3; ++n) {
-        bn::sprite_builder builder(base_item, n);
-        builder.set_position(x, y + 64 * n);
-        bn::sprite_ptr temp = builder.release_build();
-        if(paleta != nullptr) {
-            temp.set_palette(*paleta);
-        }
-        imagen.push_back(bn::move(temp));
+void agregar_marco_triple(const bn::sprite_item &base_item,
+                          const bn::sprite_palette_item *paleta, int x, int y,
+                          bn::vector<bn::sprite_ptr, 4> &imagen) {
+  for (int n = 0; n < 3; ++n) {
+    bn::sprite_builder builder(base_item, n);
+    builder.set_position(x, y + 64 * n);
+    bn::sprite_ptr temp = builder.release_build();
+    if (paleta != nullptr) {
+      temp.set_palette(*paleta);
     }
+    imagen.push_back(bn::move(temp));
+  }
 }
 
 } // namespace
 
 bn::vector<bn::sprite_ptr, 4> dibuja_carta_full(IdCarta id, int x, int y) {
-    bn::vector<bn::sprite_ptr, 4> imagen;
-    if(id == CARTA_NINGUNA) {
-        return imagen;
-    }
-
-    const InfoCarta& info = obtener_info_carta(id);
-    uint8_t t1 = info.tipo1;
-    uint8_t t2 = info.tipo2 <= uint8_t(SINIESTRO) ? info.tipo2 : uint8_t(NORMAL);
-
-    switch(t1) {
-    case NORMAL_C:
-    case NORMAL_C_H:
-        agregar_marco_triple(bn::sprite_items::full_normal_base, PALETAS_FULL_NORMAL[t2], x, y, imagen);
-        break;
-
-    case V:
-    case V_H:
-        agregar_marco_triple(bn::sprite_items::full_v_base, PALETAS_FULL_V[t2], x, y, imagen);
-        break;
-
-    case VMAX:
-    case VMAX_H:
-        agregar_marco_triple(bn::sprite_items::full_vmax_base, PALETAS_FULL_VMAX[t2], x, y, imagen);
-        break;
-
-    case NO_POKEMON: {
-        const bn::sprite_palette_item* pal = nullptr;
-        if(t2 == PARTIDARIO) {
-            pal = &bn::sprite_palette_items::p_full_no_pokemon_partidario;
-        } else if(t2 == ESTADIO) {
-            pal = &bn::sprite_palette_items::p_full_no_pokemon_estadio;
-        }
-        agregar_marco_triple(bn::sprite_items::full_no_pokemon_base, pal, x, y, imagen);
-        break;
-    }
-    case ENERGIAS_BASICA: {
-        const bn::sprite_item* item_energia = SPRITES_FULL_ENERGIA[t2];
-        if(item_energia == nullptr) {
-            item_energia = &bn::sprite_items::energia_full_psiquico;
-        }
-        agregar_marco_triple(*item_energia, nullptr, x, y, imagen);
-        return imagen;
-    }
-    default:
-        return imagen;
-    }
-
-    // Agrega el arte central si existe en la tabla ROM
-    if(info.arte_full != nullptr) {
-        imagen.push_back(info.arte_full->create_sprite(x + info.offset_x_arte, y + info.offset_y_arte));
-    }
-
+  bn::vector<bn::sprite_ptr, 4> imagen;
+  if (id == CARTA_NINGUNA) {
     return imagen;
+  }
+
+  const InfoCarta &info = obtener_info_carta(id);
+  uint8_t t1 = info.tipo1;
+  uint8_t t2 = info.tipo2 <= uint8_t(SINIESTRO) ? info.tipo2 : uint8_t(NORMAL);
+
+  switch (t1) {
+  case NORMAL_C:
+  case NORMAL_C_H:
+    agregar_marco_triple(bn::sprite_items::full_normal_base,
+                         PALETAS_FULL_NORMAL[t2], x, y, imagen);
+    break;
+
+  case V:
+  case V_H:
+    agregar_marco_triple(bn::sprite_items::full_v_base, PALETAS_FULL_V[t2], x,
+                         y, imagen);
+    break;
+
+  case VMAX:
+  case VMAX_H:
+    agregar_marco_triple(bn::sprite_items::full_vmax_base,
+                         PALETAS_FULL_VMAX[t2], x, y, imagen);
+    break;
+
+  case NO_POKEMON: {
+    const bn::sprite_palette_item *pal = nullptr;
+    if (t2 == PARTIDARIO) {
+      pal = &bn::sprite_palette_items::p_full_no_pokemon_partidario;
+    } else if (t2 == ESTADIO) {
+      pal = &bn::sprite_palette_items::p_full_no_pokemon_estadio;
+    }
+    agregar_marco_triple(bn::sprite_items::full_no_pokemon_base, pal, x, y,
+                         imagen);
+    break;
+  }
+  case ENERGIAS_BASICA: {
+    const bn::sprite_item *item_energia = SPRITES_FULL_ENERGIA[t2];
+    if (item_energia == nullptr) {
+      item_energia = &bn::sprite_items::energia_full_psiquico;
+    }
+    agregar_marco_triple(*item_energia, nullptr, x, y, imagen);
+    return imagen;
+  }
+  default:
+    return imagen;
+  }
+
+  // Agrega el arte central si existe en la tabla
+  if (info.arte_full != nullptr) {
+    imagen.push_back(info.arte_full->create_sprite(x + info.offset_x_arte,
+                                                   y + info.offset_y_arte));
+  }
+
+  return imagen;
 }

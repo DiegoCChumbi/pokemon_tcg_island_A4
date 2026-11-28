@@ -80,6 +80,8 @@ int elegir_carta_mano(EstadoJugador &quien_decide, EstadoJugador &otro,
                       bn::string_view titulo = "Elige carta de tu mano");
 int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
                           bn::sprite_ptr &flecha, bool verificar_energia);
+int elegir_opcion_menu_derecha(const char *const *etiquetas, int num_opciones,
+                               bn::sprite_ptr &flecha);
 bool confirmar_accion(bn::string_view pregunta);
 void debilitar_slot(EstadoJugador &defensor, int slot_idx,
                     EstadoJugador &atacante, bn::sprite_ptr *flecha = nullptr);

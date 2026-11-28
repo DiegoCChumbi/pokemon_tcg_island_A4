@@ -1,0 +1,1 @@
+energia_golpe_fusion_bn_gfx.o: energia_golpe_fusion_bn_gfx.s

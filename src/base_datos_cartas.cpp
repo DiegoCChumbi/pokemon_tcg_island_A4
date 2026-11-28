@@ -49,14 +49,6 @@ bool filtro_slot_golpe_fusion(const SlotPokemon &slot) {
   return slot.ocupado() && obtener_info_carta(slot.id_carta()).es_golpe_fusion();
 }
 
-bool filtro_slot_golpe_fusion_copiable(const SlotPokemon &slot) {
-  if (!slot.ocupado()) {
-    return false;
-  }
-  const InfoCarta &info = obtener_info_carta(slot.id_carta());
-  return info.es_golpe_fusion() && info.num_ataques > 0;
-}
-
 bool filtro_slot_con_ps(const SlotPokemon &slot) {
   return slot.ocupado() && slot.obtener_ps_restantes() > 0;
 }
@@ -174,32 +166,49 @@ AtaqueResuelto resolver_golpe_fusion_cruzado(EstadoJugador &atacante,
   AtaqueResuelto res{carta_actual, indice_actual};
 
   if (atacante.quien == JUGADOR) {
-    bool hay_copiable = false;
+    AtaqueResuelto opciones[10];
+    const char *etiquetas[10];
+    int num_opciones = 0;
+
     for (int i = 1; i < 6; ++i) {
-      if (filtro_slot_golpe_fusion_copiable(atacante.campo[i]) &&
-          atacante.campo[i].id_carta() != carta_actual) {
-        hay_copiable = true;
-        break;
+      if (!atacante.campo[i].ocupado()) {
+        continue;
       }
-    }
-    if (!hay_copiable) {
-      return res;
+      IdCarta id_b = atacante.campo[i].id_carta();
+      const InfoCarta &info_b = obtener_info_carta(id_b);
+      if (!info_b.es_golpe_fusion()) {
+        continue;
+      }
+      for (int a = 0; a < info_b.num_ataques; ++a) {
+        if (id_b == carta_actual && a == indice_actual) {
+          continue;
+        }
+        bool duplicado = false;
+        for (int k = 0; k < num_opciones; ++k) {
+          if (opciones[k].carta_origen == id_b &&
+              opciones[k].indice_ataque == a) {
+            duplicado = true;
+            break;
+          }
+        }
+        if (!duplicado && num_opciones < 10) {
+          opciones[num_opciones] = {id_b, a};
+          etiquetas[num_opciones] = info_b.ataques[a].nombre_ataque;
+          ++num_opciones;
+        }
+      }
     }
 
-    mostrar_anuncio("Elige Golpe Fusion en Banca", 35);
-    int slot_banca = elegir_objetivo_campo(
-        atacante, defensor, flecha, DE_JUEGO_J, true,
-        filtro_slot_golpe_fusion_copiable, false);
-    if (slot_banca > 0) {
-      IdCarta id_b = atacante.campo[slot_banca].id_carta();
-      int atk_b = elegir_ataque_pokemon(atacante.campo[slot_banca], id_b,
-                                        flecha, false);
-      if (atk_b >= 0) {
-        res.carta_origen = id_b;
-        res.indice_ataque = atk_b;
-      }
+    if (num_opciones == 0) {
+      mostrar_anuncio("Sin ataques en Banca", 40);
+      return {CARTA_NINGUNA, -1};
     }
-    return res;
+
+    int elegido = elegir_opcion_menu_derecha(etiquetas, num_opciones, flecha);
+    if (elegido < 0) {
+      return {CARTA_NINGUNA, -1};
+    }
+    return opciones[elegido];
   }
 
   int16_t mejor_danho = -1;

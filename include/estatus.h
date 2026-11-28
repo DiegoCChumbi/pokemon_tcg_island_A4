@@ -17,11 +17,13 @@ private:
   uint8_t condicion_especial = NINGUNO;
   bool jugado_este_turno = false;
   bool habilidad_usada_este_turno = false;
-  bool no_puede_atacar_este_turno = false;
+  uint8_t turnos_bloqueado_atacar = 0;
 
   bn::optional<bn::sprite_ptr> sprite_pokemon;
   bn::vector<uint8_t, 10> energias_atachadas;
-  bn::vector<bn::sprite_ptr, 10> energias_sprites;
+  bn::vector<bn::sprite_ptr, 12> energias_sprites;
+
+  void refrescar_sprites_energias(bn::fixed_point pos);
 
 public:
   SlotPokemon() = default;
@@ -36,7 +38,7 @@ public:
   uint8_t obtener_condicion_especial() const { return condicion_especial; }
   bool es_recien_jugado() const { return jugado_este_turno; }
   bool uso_habilidad() const { return habilidad_usada_este_turno; }
-  bool bloqueado_atacar() const { return no_puede_atacar_este_turno; }
+  bool bloqueado_atacar() const { return turnos_bloqueado_atacar > 0; }
   const bn::vector<uint8_t, 10> &obtener_energias() const {
     return energias_atachadas;
   }
@@ -53,7 +55,9 @@ public:
   void marcar_habilidad_usada(bool usada) {
     habilidad_usada_este_turno = usada;
   }
-  void marcar_no_puede_atacar(bool bloq) { no_puede_atacar_este_turno = bloq; }
+  void marcar_no_puede_atacar(bool bloq) {
+    turnos_bloqueado_atacar = bloq ? 2 : 0;
+  }
 
   void agrega_mini_energia(uint8_t tipo, bn::fixed_point pos);
   void eliminar_energia(uint8_t tipo, bn::fixed_point pos);

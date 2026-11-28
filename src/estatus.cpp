@@ -3,6 +3,10 @@
 #include "funciones_cartas.h"
 #include "funciones_mini_energias.h"
 
+#include "bn_sprite_text_generator.h"
+#include "bn_string.h"
+#include "common_variable_8x8_sprite_font.h"
+
 int16_t SlotPokemon::obtener_ps_maximos() const {
     if(!ocupado()) {
         return 0;
@@ -31,7 +35,7 @@ void SlotPokemon::evolucionar(IdCarta id_evo, bn::fixed_point pos) {
     condicion_especial = NINGUNO;
     jugado_este_turno = true;
     habilidad_usada_este_turno = false;
-    no_puede_atacar_este_turno = false;
+    turnos_bloqueado_atacar = 0;
     sprite_pokemon = crear_sprite_carta(id_evo, pos.x(), pos.y(), false);
     actualizar_posicion_visual(pos);
 }
@@ -52,48 +56,82 @@ void SlotPokemon::curar_danho(int16_t cantidad) {
 void SlotPokemon::marcar_nuevo_turno() {
     jugado_este_turno = false;
     habilidad_usada_este_turno = false;
-    no_puede_atacar_este_turno = false;
+    if(turnos_bloqueado_atacar > 0) {
+        --turnos_bloqueado_atacar;
+    }
+}
+
+void SlotPokemon::refrescar_sprites_energias(bn::fixed_point pos) {
+    energias_sprites.clear();
+    int total = energias_atachadas.size();
+    if(total == 0) {
+        return;
+    }
+    if(total <= 4) {
+        for(int n = 0; n < total; ++n) {
+            dibuja_mini_energia(energias_atachadas[n], pos.x() - 7 + n * 4, pos.y() + 10, energias_sprites);
+        }
+        return;
+    }
+
+    // Mas de 4 energias: agrupar por cada tipo distinto presente
+    uint8_t conteo[12] = { 0 };
+    uint8_t orden_tipos[12];
+    int num_tipos = 0;
+    for(uint8_t t : energias_atachadas) {
+        uint8_t idx = (t < 12) ? t : 1;
+        if(conteo[idx] == 0) {
+            orden_tipos[num_tipos++] = idx;
+        }
+        ++conteo[idx];
+    }
+
+    bn::sprite_text_generator text_gen(common::variable_8x8_sprite_font);
+    text_gen.set_left_alignment();
+
+    int x_cur = pos.x().integer() - 8;
+    int y_cur = pos.y().integer() + 10;
+    for(int i = 0; i < num_tipos; ++i) {
+        uint8_t t = orden_tipos[i];
+        int cant = conteo[t];
+        dibuja_mini_energia(t, x_cur, y_cur, energias_sprites);
+        x_cur += 5;
+        if(cant > 1 && energias_sprites.size() + 2 <= energias_sprites.max_size()) {
+            text_gen.generate(x_cur, y_cur, bn::to_string<8>(cant), energias_sprites);
+            x_cur += (cant >= 10) ? 10 : 6;
+        }
+    }
 }
 
 void SlotPokemon::agrega_mini_energia(uint8_t tipo, bn::fixed_point pos) {
     if(energias_atachadas.full()) {
         return;
     }
-    int n = energias_atachadas.size();
     energias_atachadas.push_back(tipo);
-    dibuja_mini_energia(tipo, pos.x() - 7 + n * 4, pos.y() + 10, energias_sprites);
+    refrescar_sprites_energias(pos);
 }
 
 void SlotPokemon::actualizar_posicion_visual(bn::fixed_point pos) {
     if(sprite_pokemon.has_value()) {
         sprite_pokemon->set_position(pos);
     }
-    int n = 0;
-    for(bn::sprite_ptr& temp : energias_sprites) {
-        temp.set_x(pos.x() - 7 + n * 4);
-        temp.set_y(pos.y() + 10);
-        ++n;
-    }
+    refrescar_sprites_energias(pos);
 }
 
 void SlotPokemon::eliminar_energia(uint8_t tipo, bn::fixed_point pos) {
-    auto ite_sprite = energias_sprites.begin();
     for(auto ite = energias_atachadas.begin(); ite != energias_atachadas.end(); ++ite) {
         if(*ite == tipo) {
             energias_atachadas.erase(ite);
-            energias_sprites.erase(ite_sprite);
             break;
         }
-        ++ite_sprite;
     }
-    actualizar_posicion_visual(pos);
+    refrescar_sprites_energias(pos);
 }
 
 void SlotPokemon::eliminar_una_energia(bn::fixed_point pos) {
     if(!energias_atachadas.empty()) {
         energias_atachadas.pop_back();
-        energias_sprites.pop_back();
-        actualizar_posicion_visual(pos);
+        refrescar_sprites_energias(pos);
     }
 }
 
@@ -117,11 +155,7 @@ void SlotPokemon::reconstruir_sprites(bn::fixed_point pos) {
         return;
     }
     sprite_pokemon = crear_sprite_carta(carta_actual, pos.x(), pos.y(), false);
-    int n = 0;
-    for(uint8_t tipo : energias_atachadas) {
-        dibuja_mini_energia(tipo, pos.x() - 7 + n * 4, pos.y() + 10, energias_sprites);
-        ++n;
-    }
+    refrescar_sprites_energias(pos);
 }
 
 void SlotPokemon::limpiar() {
@@ -132,7 +166,7 @@ void SlotPokemon::limpiar() {
     condicion_especial = NINGUNO;
     jugado_este_turno = false;
     habilidad_usada_este_turno = false;
-    no_puede_atacar_este_turno = false;
+    turnos_bloqueado_atacar = 0;
     sprite_pokemon.reset();
     energias_atachadas.clear();
     energias_sprites.clear();

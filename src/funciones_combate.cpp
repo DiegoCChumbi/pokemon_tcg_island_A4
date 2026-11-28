@@ -12,6 +12,7 @@
 #include "bn_keypad.h"
 #include "bn_log.h"
 #include "bn_math.h"
+#include "bn_rect_window.h"
 #include "bn_regular_bg_items_informacion_cartas.h"
 #include "bn_regular_bg_items_playmat.h"
 #include "bn_regular_bg_ptr.h"
@@ -23,6 +24,7 @@
 #include "bn_sprite_palette_ptr.h"
 #include "bn_sprite_text_generator.h"
 #include "bn_string.h"
+#include "bn_window.h"
 #include "common_variable_8x8_sprite_font.h"
 
 namespace {
@@ -72,6 +74,39 @@ void espera_b_soltado() {
   }
 }
 
+// Ventana rectangular translucida usando pantalla_gris + hardware windowing
+struct CajaFondoRect {
+  bn::affine_bg_ptr gris;
+
+  CajaFondoRect(bn::fixed top, bn::fixed left, bn::fixed bottom,
+                bn::fixed right, bn::fixed alpha = 0.78)
+      : gris(crear_gris()) {
+    bn::blending::set_transparency_alpha(alpha);
+    bn::window::outside().set_show_bg(gris, false);
+    bn::rect_window win = bn::rect_window::internal();
+    win.set_boundaries(top, left, bottom, right);
+    win.set_show_bg(gris, true);
+    win.set_show_sprites(true);
+    win.set_show_blending(true);
+  }
+
+  ~CajaFondoRect() {
+    bn::rect_window::internal().restore_boundaries();
+    bn::window::outside().set_show_bg(gris, true);
+    bn::blending::set_transparency_alpha(1.0);
+  }
+
+private:
+  static bn::affine_bg_ptr crear_gris() {
+    bn::affine_bg_builder builder(bn::affine_bg_items::pantalla_gris);
+    builder.set_position(0, 0);
+    builder.set_blending_enabled(true);
+    bn::affine_bg_ptr bg = builder.build();
+    bg.set_priority(1);
+    return bg;
+  }
+};
+
 } // namespace
 
 void mostrar_anuncio(bn::string_view mensaje, int frames) {
@@ -79,6 +114,16 @@ void mostrar_anuncio(bn::string_view mensaje, int frames) {
   bn::sprite_text_generator text(common::variable_8x8_sprite_font);
   text.set_center_alignment();
   text.set_bg_priority(0);
+
+  int ancho = text.width(mensaje) + 16;
+  if (ancho < 64) {
+    ancho = 64;
+  } else if (ancho > 228) {
+    ancho = 228;
+  }
+  int mitad = ancho / 2;
+  CajaFondoRect fondo(-10, -mitad, 10, mitad);
+
   text.generate(0, 0, mensaje, sprites);
   wait_frames(frames);
 }
@@ -386,13 +431,14 @@ calcular_danho_ataque(const EstadoJugador &atacante, int slot_atacante_idx,
 namespace {
 
 // Ejecuta un ataque completo con todos sus efectos secundarios
-void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
+// Devuelve true si el ataque se ejecuto, false si el jugador cancelo
+bool ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
                      int indice_ataque, bn::sprite_ptr &flecha,
                      bn::random &random) {
   SlotPokemon &slot_atk = atacante.campo[0];
   SlotPokemon &slot_def = defensor.campo[0];
   if (!slot_atk.ocupado() || !slot_def.ocupado()) {
-    return;
+    return false;
   }
 
   IdCarta id_atk = slot_atk.id_carta();
@@ -405,6 +451,9 @@ void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
   if (ataque_base.on_resolver_ataque != nullptr) {
     AtaqueResuelto resuelto = ataque_base.on_resolver_ataque(
         atacante, defensor, id_atk, indice_ataque, flecha);
+    if (resuelto.carta_origen == CARTA_NINGUNA || resuelto.indice_ataque < 0) {
+      return false;
+    }
     carta_origen_ataque = resuelto.carta_origen;
     idx_ataque_real = resuelto.indice_ataque;
   }
@@ -443,6 +492,7 @@ void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
   if (slot_def.ocupado() && slot_def.obtener_ps_restantes() <= 0) {
     debilitar_slot(defensor, 0, atacante, &flecha);
   }
+  return true;
 }
 
 // ====================================
@@ -636,6 +686,43 @@ InfoSeleccionCursor obtener_carta_bajo_flecha(bn::fixed_point pos_flecha,
   }
 
   return res;
+}
+
+bn::fixed_point reubicar_flecha_a_carta_cercana(bn::fixed_point actual,
+                                                const EstadoJugador &j_hum,
+                                                const EstadoJugador &j_opo,
+                                                IdCarta estadio_activo) {
+  InfoSeleccionCursor cur =
+      obtener_carta_bajo_flecha(actual, j_hum, j_opo, estadio_activo);
+  if (cur.carta != CARTA_NINGUNA) {
+    return actual;
+  }
+
+  bn::fixed_point mejor = POS_TABLERO[0];
+  bn::fixed dist_min = 10000;
+  auto evaluar = [&](bn::fixed_point p) {
+    bn::fixed d = distancia_puntos(p, actual);
+    if (d < dist_min) {
+      dist_min = d;
+      mejor = p;
+    }
+  };
+
+  for (const bn::sprite_ptr &s : j_hum.mano_sprites) {
+    evaluar(s.position());
+  }
+  for (int s = 0; s < 6; ++s) {
+    if (j_hum.campo[s].ocupado()) {
+      evaluar(POS_TABLERO[s]);
+    }
+    if (j_opo.campo[s].ocupado()) {
+      evaluar(POS_TABLERO[6 + s]);
+    }
+  }
+  if (estadio_activo != CARTA_NINGUNA) {
+    evaluar(POS_TABLERO[18]);
+  }
+  return mejor;
 }
 
 } // namespace
@@ -1013,32 +1100,8 @@ int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
     return -1;
   }
 
-  if (info.num_ataques == 1) {
-    if (verificar_energia && !slot.puede_pagar_ataque(0)) {
-      mostrar_anuncio("Energia insuficiente!", 45);
-      return -1;
-    }
-    bn::fixed_point pos_ini = flecha.position();
-    bn::sprite_ptr boton = bn::sprite_items::boton_usar.create_sprite(
-        flecha.x() + 7, flecha.y() - 7);
-    flecha.set_position(flecha.x() + 8, flecha.y() - 12);
-    espera_a_soltado();
-    while (!bn::keypad::b_pressed()) {
-      if (bn::keypad::a_pressed()) {
-        espera_a_soltado();
-        flecha.set_position(pos_ini);
-        return 0;
-      }
-      bn::core::update();
-    }
-    espera_b_soltado();
-    flecha.set_position(pos_ini);
-    return -1;
-  }
-
-  // Selector entre 2 ataques
   int seleccionado = 0;
-  if (verificar_energia && !slot.puede_pagar_ataque(0) &&
+  if (info.num_ataques > 1 && verificar_energia && !slot.puede_pagar_ataque(0) &&
       slot.puede_pagar_ataque(1)) {
     seleccionado = 1;
   }
@@ -1047,6 +1110,11 @@ int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
   text_gen.set_bg_priority(0);
   text_gen.set_center_alignment();
   bn::vector<bn::sprite_ptr, 32> atk_sprites;
+  int bottom = (info.num_ataques == 1) ? 0 : 14;
+  CajaFondoRect fondo(-20, -96, bottom, 96);
+
+  bool flecha_era_visible = flecha.visible();
+  flecha.set_visible(false);
   bool redibujar = true;
   espera_a_soltado();
 
@@ -1064,13 +1132,15 @@ int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
       redibujar = false;
     }
 
-    if (bn::keypad::up_pressed() || bn::keypad::down_pressed() ||
-        bn::keypad::left_pressed() || bn::keypad::right_pressed()) {
+    if (info.num_ataques > 1 &&
+        (bn::keypad::up_pressed() || bn::keypad::down_pressed() ||
+         bn::keypad::left_pressed() || bn::keypad::right_pressed())) {
       seleccionado = (seleccionado + 1) % info.num_ataques;
       redibujar = true;
     } else if (bn::keypad::a_pressed()) {
       espera_a_soltado();
       if (!verificar_energia || slot.puede_pagar_ataque(seleccionado)) {
+        flecha.set_visible(flecha_era_visible);
         return seleccionado;
       }
       mostrar_anuncio("Energia insuficiente!", 40);
@@ -1081,7 +1151,89 @@ int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
   }
 
   espera_b_soltado();
+  flecha.set_visible(flecha_era_visible);
   return -1;
+}
+
+int elegir_opcion_menu_derecha(const char *const *etiquetas, int num_opciones,
+                               bn::sprite_ptr &flecha) {
+  if (num_opciones <= 0) {
+    return -1;
+  }
+
+  bn::sprite_text_generator text_menu(common::variable_8x8_sprite_font);
+  text_menu.set_left_alignment();
+  text_menu.set_bg_priority(0);
+
+  int max_ancho = 48;
+  for (int i = 0; i < num_opciones; ++i) {
+    bn::string<40> tmp = "> ";
+    tmp.append(etiquetas[i]);
+    int w = text_menu.width(tmp) + 12;
+    if (w > max_ancho) {
+      max_ancho = w;
+    }
+  }
+  int left = 116 - max_ancho;
+  if (left < -16) {
+    left = -16;
+  }
+  int y_inicio = -(num_opciones * 12) / 2 + 4;
+  int top = y_inicio - 7;
+  int bottom = y_inicio + num_opciones * 12 - 2;
+  if (top < -76) {
+    top = -76;
+  }
+  if (bottom > 76) {
+    bottom = 76;
+  }
+
+  bn::vector<bn::sprite_ptr, 48> menu_sprites;
+  CajaFondoRect fondo(top, left, bottom, 118);
+
+  bn::fixed_point pos_ini_flecha = flecha.position();
+  flecha.set_visible(false);
+  espera_a_soltado();
+  espera_b_soltado();
+
+  int opcion_cursor = 0;
+  bool redibujar = true;
+  int elegido = -1;
+
+  while (!bn::keypad::b_pressed()) {
+    if (redibujar) {
+      menu_sprites.clear();
+      for (int i = 0; i < num_opciones; ++i) {
+        bn::string<40> linea = (opcion_cursor == i) ? "> " : "  ";
+        linea.append(etiquetas[i]);
+        if (menu_sprites.size() + 4 < menu_sprites.max_size()) {
+          text_menu.generate(left + 6, y_inicio + i * 12, linea, menu_sprites);
+        }
+      }
+      redibujar = false;
+    }
+
+    if (num_opciones > 1 && bn::keypad::down_pressed()) {
+      opcion_cursor = (opcion_cursor + 1) % num_opciones;
+      redibujar = true;
+    } else if (num_opciones > 1 && bn::keypad::up_pressed()) {
+      opcion_cursor = (opcion_cursor - 1 + num_opciones) % num_opciones;
+      redibujar = true;
+    } else if (bn::keypad::a_pressed()) {
+      espera_a_soltado();
+      elegido = opcion_cursor;
+      break;
+    }
+
+    bn::core::update();
+  }
+
+  if (elegido == -1) {
+    espera_b_soltado();
+  }
+  flecha.set_position(pos_ini_flecha);
+  flecha.set_visible(true);
+  return elegido;
 }
 
 bool confirmar_accion(bn::string_view pregunta) {
@@ -1092,6 +1244,7 @@ bool confirmar_accion(bn::string_view pregunta) {
   text_gen.set_center_alignment();
   text_gen.set_bg_priority(0);
   bn::vector<bn::sprite_ptr, 32> sprites;
+  CajaFondoRect fondo(-16, -96, 16, 96);
   text_gen.generate(0, -8, pregunta, sprites);
   text_gen.generate(0, 6, "A: Si   B: No", sprites);
 
@@ -1296,99 +1449,82 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
   bool tiene_hab_disponible =
       (info.on_habilidad_activa != nullptr && !slot.uso_habilidad());
 
-  // Menú contextual en la parte media ligeramente a la derecha
-  // Para Banca: [Retirar] y opcionalmente [Habilidad]
-  // Para Activo con habilidad disponible: [Atacar] y [Habilidad]
-  int accion_elegida = 0; // 0 = Retirar (Banca) o Atacar (Activo), 1 = Habilidad
-  if (slot_idx > 0 || tiene_hab_disponible) {
-    int num_opciones = tiene_hab_disponible ? 2 : 1;
-    const char *lbl_primaria = (slot_idx > 0) ? "Retirar" : "Atacar";
+  // En Banca solo se pueden activar habilidades (Retirar ahora vive en el Activo)
+  if (slot_idx > 0 && !tiene_hab_disponible) {
+    mostrar_anuncio("Sin habilidad disponible", 35);
+    return false;
+  }
 
-    bn::sprite_text_generator text_menu(common::variable_8x8_sprite_font);
-    text_menu.set_left_alignment();
-    text_menu.set_bg_priority(0);
-    bn::vector<bn::sprite_ptr, 24> menu_sprites;
+  enum AccionMenuCampo : uint8_t {
+    ACC_HABILIDAD = 0,
+    ACC_ATACAR,
+    ACC_RETIRAR
+  };
+  AccionMenuCampo opciones[3];
+  const char *etiquetas[3];
+  int num_opciones = 0;
 
-    bn::fixed_point pos_ini_flecha = flecha.position();
-    flecha.set_visible(false);
-    espera_a_soltado();
-    espera_b_soltado();
-
-    bool redibujar = true;
-    bool confirmado = false;
-    while (!bn::keypad::b_pressed()) {
-      if (redibujar) {
-        menu_sprites.clear();
-        bn::string<24> op0 = (accion_elegida == 0) ? "> " : "  ";
-        op0.append(lbl_primaria);
-        text_menu.generate(28, -8, op0, menu_sprites);
-
-        if (tiene_hab_disponible) {
-          bn::string<24> op1 = (accion_elegida == 1) ? "> " : "  ";
-          op1.append("Habilidad");
-          text_menu.generate(28, 4, op1, menu_sprites);
-        }
-        redibujar = false;
-      }
-
-      if (num_opciones > 1 &&
-          (bn::keypad::up_pressed() || bn::keypad::down_pressed())) {
-        accion_elegida = (accion_elegida + 1) % num_opciones;
-        redibujar = true;
-      } else if (bn::keypad::a_pressed()) {
-        espera_a_soltado();
-        confirmado = true;
-        break;
-      }
-
-      bn::core::update();
-    }
-
-    flecha.set_position(pos_ini_flecha);
-    flecha.set_visible(true);
-    if (!confirmado) {
-      espera_b_soltado();
-      return false;
+  if (tiene_hab_disponible) {
+    opciones[num_opciones] = ACC_HABILIDAD;
+    etiquetas[num_opciones] = "Habilidad";
+    ++num_opciones;
+  }
+  if (slot_idx == 0) {
+    opciones[num_opciones] = ACC_ATACAR;
+    etiquetas[num_opciones] = "Atacar";
+    ++num_opciones;
+    if (j_hum.cantidad_en_campo() >= 2) {
+      opciones[num_opciones] = ACC_RETIRAR;
+      etiquetas[num_opciones] = "Retirar";
+      ++num_opciones;
     }
   }
 
-  // 1. Ejecutar Habilidad activa si fue elegida
-  if (accion_elegida == 1 && tiene_hab_disponible) {
-    bn::sprite_ptr boton_dummy =
-        bn::sprite_items::boton_usar.create_sprite(flecha.x(), flecha.y());
-    boton_dummy.set_visible(false);
-    ContextoCarta ctx{j_hum,   j_opo,       -1,
-                      flecha,  boton_dummy, sprite_tope_deck_j,
+  int opcion_cursor = elegir_opcion_menu_derecha(etiquetas, num_opciones, flecha);
+  if (opcion_cursor < 0) {
+    return false;
+  }
+
+  AccionMenuCampo elegida = opciones[opcion_cursor];
+
+  // 1. Ejecutar Habilidad activa
+  if (elegida == ACC_HABILIDAD) {
+    ContextoCarta ctx{j_hum,  j_opo,  -1,
+                      flecha, flecha, sprite_tope_deck_j,
                       n_turno, random};
     info.on_habilidad_activa(ctx, slot_idx);
     return false;
   }
 
-  // 2. Si es un Pokémon de la Banca, retirar al Activo hacia este slot
-  if (slot_idx > 0) {
+  // 2. Retirar al Pokémon Activo eligiendo un Pokémon de la Banca
+  if (elegida == ACC_RETIRAR) {
     if (j_hum.retirada_usada_este_turno) {
       mostrar_anuncio("Ya retiraste este turno", 45);
       return false;
     }
-    SlotPokemon &activo = j_hum.campo[0];
-    uint8_t costo_ret = obtener_info_carta(activo.id_carta()).retirada;
-    if (activo.obtener_energias().size() >= costo_ret) {
+    uint8_t costo_ret = info.retirada;
+    if (slot.obtener_energias().size() < costo_ret) {
+      mostrar_anuncio("Falta energia para retirar", 45);
+      return false;
+    }
+    mostrar_anuncio("Elige Pokemon de Banca", 35);
+    int slot_banca =
+        seleccionar_slot_campo(j_hum, j_opo, flecha, DE_JUEGO_J, true);
+    if (slot_banca > 0) {
       for (int c = 0; c < costo_ret; ++c) {
-        activo.eliminar_una_energia(pos_slot_campo(JUGADOR, 0));
+        slot.eliminar_una_energia(pos_slot_campo(JUGADOR, 0));
         if (!j_hum.descarte.full()) {
           j_hum.descarte.push_back(ENERGIA_PSIQUICA);
         }
       }
-      intercambiar_slots_campo(j_hum, 0, slot_idx);
+      intercambiar_slots_campo(j_hum, 0, slot_banca);
       j_hum.retirada_usada_este_turno = true;
       mostrar_anuncio("Pokemon Activo retirado!", 45);
-    } else {
-      mostrar_anuncio("Falta energia para retirar", 45);
     }
     return false;
   }
 
-  // 3. Si es el Pokémon Activo (slot 0): Verificar si puede atacar
+  // 3. Atacar con el Pokémon Activo (slot 0)
   if (n_turno == 1) {
     mostrar_anuncio("Turno 1: No se puede atacar", 45);
     return false;
@@ -1404,8 +1540,7 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
     return false;
   }
 
-  ejecutar_ataque(j_hum, j_opo, ataque_elegido, flecha, random);
-  return true;
+  return ejecutar_ataque(j_hum, j_opo, ataque_elegido, flecha, random);
 }
 
 // ============================================================================
@@ -1428,9 +1563,17 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
   bn::sprite_ptr flecha_ia =
       bn::sprite_items::flecha.create_sprite(POS_TABLERO[6]);
   flecha_ia.set_visible(false);
-  bn::sprite_ptr boton_ia =
-      bn::sprite_items::boton_usar.create_sprite(POS_TABLERO[6]);
-  boton_ia.set_visible(false);
+
+  bn::vector<bn::sprite_ptr, 4> preview_bot;
+  IdCarta preview_bot_id = CARTA_NINGUNA;
+  auto mostrar_preview_bot = [&preview_bot, &preview_bot_id](IdCarta id) {
+    preview_bot.clear();
+    preview_bot_id = id;
+    if (id != CARTA_NINGUNA) {
+      preview_bot = dibuja_carta_full(id, -88, -104);
+    }
+    bn::core::update();
+  };
 
   // 1. Bajar Pokémon Básicos de la mano a la Banca
   for (int i = j_opo.mano.size() - 1; i >= 0; --i) {
@@ -1441,6 +1584,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         IdCarta b_id = quitar_de_mano(j_opo, i);
         j_opo.campo[slot_b].colocar_basico(b_id,
                                            pos_slot_campo(OPONENTE, slot_b));
+        mostrar_preview_bot(b_id);
         BN_LOG("[BOT] Baja Basico ", obtener_info_carta(b_id).nombre,
                " en slot ", slot_b);
         wait_frames(DELAY_ACCION_BOT_FRAMES);
@@ -1458,6 +1602,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
             !j_opo.campo[s].es_recien_jugado()) {
           IdCarta evo_id = quitar_de_mano(j_opo, i);
           j_opo.campo[s].evolucionar(evo_id, pos_slot_campo(OPONENTE, s));
+          mostrar_preview_bot(evo_id);
           BN_LOG("[BOT] Evoluciona slot ", s, " a ", info_m.nombre);
           bn::string<48> msg_evo = "Rival evoluciono a ";
           msg_evo.append(info_m.nombre);
@@ -1489,6 +1634,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         estadio_activo = id_m;
         sprite_estadio = crear_sprite_carta(id_m, POS_TABLERO[18].x(),
                                             POS_TABLERO[18].y(), false);
+        mostrar_preview_bot(id_m);
         BN_LOG("[BOT] Juega Estadio ", info_m.nombre);
         bn::string<48> msg_est = "Rival jugo ";
         msg_est.append(info_m.nombre);
@@ -1503,6 +1649,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
           j_opo.campo[0].id_herramienta() == CARTA_NINGUNA) {
         quitar_de_mano(j_opo, i);
         j_opo.campo[0].unir_herramienta(id_m);
+        mostrar_preview_bot(id_m);
         BN_LOG("[BOT] Une Herramienta ", info_m.nombre, " al Activo");
         bn::string<48> msg_tool = "Rival unio ";
         msg_tool.append(info_m.nombre);
@@ -1518,8 +1665,10 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
 
     if (info_m.on_jugar != nullptr) {
       BN_LOG("[BOT] Intenta jugar ", info_m.nombre, " (idx=", i, ")");
-      ContextoCarta ctx{j_opo,    j_hum,   i,       flecha_ia,
-                        boton_ia, carta_o, n_turno, random};
+      IdCarta prev_id = preview_bot_id;
+      mostrar_preview_bot(id_m);
+      ContextoCarta ctx{j_opo,     j_hum,   i,       flecha_ia,
+                        flecha_ia, carta_o, n_turno, random};
       if (info_m.on_jugar(ctx)) {
         if (info_m.tipo2 == PARTIDARIO) {
           j_opo.partidario_usado_este_turno = true;
@@ -1531,6 +1680,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         }
         wait_frames(DELAY_ACCION_BOT_FRAMES);
       } else {
+        mostrar_preview_bot(prev_id);
         BN_LOG("[BOT] No pudo jugar ", info_m.nombre);
       }
     }
@@ -1539,7 +1689,8 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
   // 4. Unir Energía Básica (prioriza al Activo si le falta energía para atacar,
   // si no a banca)
   for (int i = 0; i < j_opo.mano.size(); ++i) {
-    const InfoCarta &info_m = obtener_info_carta(j_opo.mano[i]);
+    IdCarta id_e = j_opo.mano[i];
+    const InfoCarta &info_m = obtener_info_carta(id_e);
     if (info_m.tipo1 == ENERGIAS_BASICA && !j_opo.energia_unida_este_turno) {
       int slot_destino = 0;
       if (j_opo.campo[0].obtener_energias().size() >= 2) {
@@ -1554,6 +1705,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
       quitar_de_mano(j_opo, i);
       j_opo.unir_energia_a_slot(slot_destino, info_m.tipo2);
       j_opo.energia_unida_este_turno = true;
+      mostrar_preview_bot(id_e);
       BN_LOG("[BOT] Une Energia a slot ", slot_destino);
       if (estadio_activo != CARTA_NINGUNA) {
         const InfoCarta &info_est = obtener_info_carta(estadio_activo);
@@ -1572,13 +1724,18 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
     if (!j_opo.campo[s].ocupado() || j_opo.campo[s].uso_habilidad()) {
       continue;
     }
-    const InfoCarta &info_s = obtener_info_carta(j_opo.campo[s].id_carta());
+    IdCarta id_s = j_opo.campo[s].id_carta();
+    const InfoCarta &info_s = obtener_info_carta(id_s);
     if (info_s.on_habilidad_activa != nullptr) {
       BN_LOG("[BOT] Usa habilidad de ", info_s.nombre, " (slot=", s, ")");
-      ContextoCarta ctx{j_opo,    j_hum,   -1,      flecha_ia,
-                        boton_ia, carta_o, n_turno, random};
+      IdCarta prev_id = preview_bot_id;
+      mostrar_preview_bot(id_s);
+      ContextoCarta ctx{j_opo,     j_hum,   -1,      flecha_ia,
+                        flecha_ia, carta_o, n_turno, random};
       if (info_s.on_habilidad_activa(ctx, s)) {
         wait_frames(DELAY_ACCION_BOT_FRAMES);
+      } else {
+        mostrar_preview_bot(prev_id);
       }
     }
   }
@@ -1595,6 +1752,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
       }
     }
     if (mejor_ataque != -1) {
+      mostrar_preview_bot(activo_ia.id_carta());
       BN_LOG("[BOT] Ataca con ", info_act.nombre, " (ataque=", mejor_ataque, ")");
       wait_frames(DELAY_ACCION_BOT_FRAMES);
       ejecutar_ataque(j_opo, j_hum, mejor_ataque, flecha_ia, random);
@@ -1707,18 +1865,20 @@ void seteo_inicial(EstadoJugador &j_hum, EstadoJugador &j_opo,
       for (bn::sprite_ptr &s : anuncio) {
         s.set_visible(false);
       }
-      intentar_jugar_carta_mano(j_hum, j_opo, cursor_info.indice_mano_j, flecha,
-                                dummy_deck, estadio_dummy, sprite_estadio_dummy,
-                                0, random);
+      if (intentar_jugar_carta_mano(j_hum, j_opo, cursor_info.indice_mano_j,
+                                    flecha, dummy_deck, estadio_dummy,
+                                    sprite_estadio_dummy, 0, random)) {
+        flecha.set_position(reubicar_flecha_a_carta_cercana(
+            flecha.position(), j_hum, j_opo, estadio_dummy));
+      }
       for (bn::sprite_ptr &s : anuncio) {
         s.set_visible(true);
       }
       actualizado = true;
     }
 
-    // Botón B o START cuando ya hay un Pokémon Activo: confirmar "Listo"
-    if ((bn::keypad::b_pressed() || bn::keypad::start_pressed()) &&
-        j_hum.campo[0].ocupado()) {
+    // Botón B cuando ya hay un Pokémon Activo: confirmar "Listo"
+    if (bn::keypad::b_pressed() && j_hum.campo[0].ocupado()) {
       espera_b_soltado();
       for (bn::sprite_ptr &s : anuncio) {
         s.set_visible(false);
@@ -1831,8 +1991,9 @@ void turno_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
       }
     }
 
-    // Botón START: Terminar turno sin atacar
-    if (bn::keypad::start_pressed()) {
+    // Botón B: Terminar turno sin atacar
+    if (bn::keypad::b_pressed()) {
+      espera_b_soltado();
       bn::fixed_point pos_prev = flecha.position();
       bn::sprite_ptr boton = bn::sprite_items::boton_listo.create_sprite(25, 0);
       flecha.set_position(25, -5);
@@ -1853,9 +2014,12 @@ void turno_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
       espera_a_soltado();
       if (cursor_info.indice_mano_j != -1) {
         nombre_carta_selec.clear();
-        intentar_jugar_carta_mano(j_hum, j_opo, cursor_info.indice_mano_j,
-                                  flecha, carta_j, estadio_activo,
-                                  sprite_estadio, n_turno, random);
+        if (intentar_jugar_carta_mano(j_hum, j_opo, cursor_info.indice_mano_j,
+                                      flecha, carta_j, estadio_activo,
+                                      sprite_estadio, n_turno, random)) {
+          flecha.set_position(reubicar_flecha_a_carta_cercana(
+              flecha.position(), j_hum, j_opo, estadio_activo));
+        }
         actualizado = true;
       } else if (cursor_info.slot_campo_j != -1) {
         nombre_carta_selec.clear();
@@ -1865,6 +2029,8 @@ void turno_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
         if (termino_turno) {
           return;
         }
+        flecha.set_position(reubicar_flecha_a_carta_cercana(
+            flecha.position(), j_hum, j_opo, estadio_activo));
         actualizado = true;
       } else {
         int informacion = -1;

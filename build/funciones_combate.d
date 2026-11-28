@@ -76,6 +76,9 @@ funciones_combate.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_vblank_callback_type.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_core_update_callback_type.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_keypad.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_log.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_config_log.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_log_backend.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_math.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_regular_bg_items_informacion_cartas.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_regular_bg_item.h \
@@ -179,6 +182,9 @@ funciones_combate.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_vblank_callback_type.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_core_update_callback_type.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_keypad.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_log.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_config_log.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_log_backend.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_math.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_regular_bg_items_informacion_cartas.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_regular_bg_item.h:

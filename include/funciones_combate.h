@@ -16,6 +16,9 @@ struct InfoCarta;
 using FnFiltroSlot = bool (*)(const SlotPokemon &slot);
 using FnFiltroCarta = bool (*)(const InfoCarta &info);
 
+// Tiempo de espera (en frames a 60 FPS) entre cada accion del bot (60 = 1 seg)
+inline constexpr int DELAY_ACCION_BOT_FRAMES = 60;
+
 // Estado de un jugador en RAM (~350 bytes en lugar de 3,000+ bytes)
 struct EstadoJugador {
   uint8_t quien;
@@ -67,8 +70,7 @@ int elegir_objetivo_campo(EstadoJugador &quien_decide, EstadoJugador &objetivo,
                           bool permitir_cancelar = true,
                           int slot_excluido = -1);
 int elegir_carta_deck(EstadoJugador &quien_decide, EstadoJugador &otro,
-                      bn::sprite_ptr &flecha,
-                      FnFiltroCarta filtro = nullptr,
+                      bn::sprite_ptr &flecha, FnFiltroCarta filtro = nullptr,
                       bn::string_view titulo = "Elige carta del mazo",
                       bool permitir_cancelar = true);
 int elegir_carta_mano(EstadoJugador &quien_decide, EstadoJugador &otro,
@@ -80,8 +82,7 @@ int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
                           bn::sprite_ptr &flecha, bool verificar_energia);
 bool confirmar_accion(bn::string_view pregunta);
 void debilitar_slot(EstadoJugador &defensor, int slot_idx,
-                    EstadoJugador &atacante,
-                    bn::sprite_ptr *flecha = nullptr);
+                    EstadoJugador &atacante, bn::sprite_ptr *flecha = nullptr);
 
 void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
              const bn::vector<IdCarta, 60> &mazo_inicial_o, bn::random &random);

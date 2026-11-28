@@ -10,6 +10,7 @@
 #include "bn_blending.h"
 #include "bn_core.h"
 #include "bn_keypad.h"
+#include "bn_log.h"
 #include "bn_math.h"
 #include "bn_regular_bg_items_informacion_cartas.h"
 #include "bn_regular_bg_items_playmat.h"
@@ -232,6 +233,8 @@ void debilitar_slot(EstadoJugador &defensor, int slot_idx,
   const InfoCarta &info = obtener_info_carta(id_caido);
   int premios_a_tomar = info.premios_al_caer > 0 ? info.premios_al_caer : 1;
 
+  BN_LOG("[KO] ", info.nombre, " debilitado (slot=", slot_idx,
+         ", premios=", premios_a_tomar, ")");
   bn::string<48> msg = info.nombre;
   msg.append(" debilitado!");
   mostrar_anuncio(msg, 60);
@@ -417,6 +420,8 @@ void ejecutar_ataque(EstadoJugador &atacante, EstadoJugador &defensor,
   // Calcular y aplicar daño pasando por todo el Pipeline
   int16_t danho = calcular_danho_ataque(atacante, 0, defensor, 0,
                                         carta_origen_ataque, idx_ataque_real);
+  BN_LOG("[ATAQUE] ", obtener_info_carta(id_atk).nombre, " usa ",
+         ataque_ejecutado.nombre_ataque, " (danho=", danho, ")");
   if (danho > 0) {
     slot_def.recibir_danho(danho);
     bn::string<32> msg_d = "-";
@@ -658,6 +663,11 @@ int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
   }
   flecha.set_position(POS_TABLERO[idx_inicio]);
 
+  bool flecha_era_visible = flecha.visible();
+  flecha.set_visible(true);
+  BN_LOG("[SELECTOR_CAMPO] Esperando seleccion del jugador (condicion=",
+         condicion, ", solo_banca=", solo_banca, ")");
+
   bn::sprite_palette_ptr paleta_original = flecha.palette();
   flecha.set_palette(bn::sprite_palette_items::p_flecha_alt);
 
@@ -666,6 +676,7 @@ int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
       espera_b_soltado();
       flecha.set_position(pos_inicial);
       flecha.set_palette(paleta_original);
+      flecha.set_visible(flecha_era_visible);
       return -1;
     }
 
@@ -691,6 +702,7 @@ int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
               (filtro == nullptr || filtro(campo_eval.campo[s]))) {
             flecha.set_palette(paleta_original);
             flecha.set_position(POS_TABLERO[0]);
+            flecha.set_visible(flecha_era_visible);
             return s;
           }
           mostrar_anuncio("Objetivo no valido", 35);
@@ -1349,10 +1361,14 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
                     bn::optional<bn::sprite_ptr> &sprite_estadio, int n_turno,
                     bn::random &random) {
   j_opo.iniciar_nuevo_turno();
+  BN_LOG("=== TURNO BOT #", n_turno, " (mano=", j_opo.mano.size(),
+         ", deck=", j_opo.deck.size(), ") ===");
   mostrar_anuncio("Turno del Rival", 50);
 
   robar_cartas(j_opo, carta_o, 1);
-  wait_frames(25);
+  BN_LOG("[BOT] Roba carta -> mano=", j_opo.mano.size(),
+         ", deck=", j_opo.deck.size());
+  wait_frames(DELAY_ACCION_BOT_FRAMES);
 
   bn::sprite_ptr flecha_ia =
       bn::sprite_items::flecha.create_sprite(POS_TABLERO[6]);
@@ -1370,7 +1386,9 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         IdCarta b_id = quitar_de_mano(j_opo, i);
         j_opo.campo[slot_b].colocar_basico(b_id,
                                            pos_slot_campo(OPONENTE, slot_b));
-        wait_frames(25);
+        BN_LOG("[BOT] Baja Basico ", obtener_info_carta(b_id).nombre,
+               " en slot ", slot_b);
+        wait_frames(DELAY_ACCION_BOT_FRAMES);
       }
     }
   }
@@ -1385,9 +1403,11 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
             !j_opo.campo[s].es_recien_jugado()) {
           IdCarta evo_id = quitar_de_mano(j_opo, i);
           j_opo.campo[s].evolucionar(evo_id, pos_slot_campo(OPONENTE, s));
+          BN_LOG("[BOT] Evoluciona slot ", s, " a ", info_m.nombre);
           bn::string<48> msg_evo = "Rival evoluciono a ";
           msg_evo.append(info_m.nombre);
           mostrar_anuncio(msg_evo, 50);
+          wait_frames(DELAY_ACCION_BOT_FRAMES);
           break;
         }
       }
@@ -1414,9 +1434,11 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         estadio_activo = id_m;
         sprite_estadio = crear_sprite_carta(id_m, POS_TABLERO[18].x(),
                                             POS_TABLERO[18].y(), false);
+        BN_LOG("[BOT] Juega Estadio ", info_m.nombre);
         bn::string<48> msg_est = "Rival jugo ";
         msg_est.append(info_m.nombre);
         mostrar_anuncio(msg_est, 45);
+        wait_frames(DELAY_ACCION_BOT_FRAMES);
       }
       continue;
     }
@@ -1426,9 +1448,11 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
           j_opo.campo[0].id_herramienta() == CARTA_NINGUNA) {
         quitar_de_mano(j_opo, i);
         j_opo.campo[0].unir_herramienta(id_m);
+        BN_LOG("[BOT] Une Herramienta ", info_m.nombre, " al Activo");
         bn::string<48> msg_tool = "Rival unio ";
         msg_tool.append(info_m.nombre);
         mostrar_anuncio(msg_tool, 45);
+        wait_frames(DELAY_ACCION_BOT_FRAMES);
       }
       continue;
     }
@@ -1438,16 +1462,21 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
     }
 
     if (info_m.on_jugar != nullptr) {
+      BN_LOG("[BOT] Intenta jugar ", info_m.nombre, " (idx=", i, ")");
       ContextoCarta ctx{j_opo,    j_hum,   i,       flecha_ia,
                         boton_ia, carta_o, n_turno, random};
       if (info_m.on_jugar(ctx)) {
         if (info_m.tipo2 == PARTIDARIO) {
           j_opo.partidario_usado_este_turno = true;
         }
+        BN_LOG("[BOT] Jugo ", info_m.nombre, " OK -> mano=", j_opo.mano.size());
         // Si la carta modifico la mano (ej. Ultra Ball), ajustamos el indice
         if (i >= j_opo.mano.size()) {
           i = j_opo.mano.size();
         }
+        wait_frames(DELAY_ACCION_BOT_FRAMES);
+      } else {
+        BN_LOG("[BOT] No pudo jugar ", info_m.nombre);
       }
     }
   }
@@ -1470,6 +1499,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
       quitar_de_mano(j_opo, i);
       j_opo.unir_energia_a_slot(slot_destino, info_m.tipo2);
       j_opo.energia_unida_este_turno = true;
+      BN_LOG("[BOT] Une Energia a slot ", slot_destino);
       if (estadio_activo != CARTA_NINGUNA) {
         const InfoCarta &info_est = obtener_info_carta(estadio_activo);
         if (info_est.on_al_unir_energia != nullptr) {
@@ -1477,6 +1507,7 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         }
       }
       mostrar_anuncio("Rival unio Energia", 40);
+      wait_frames(DELAY_ACCION_BOT_FRAMES);
       break;
     }
   }
@@ -1488,9 +1519,12 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
     }
     const InfoCarta &info_s = obtener_info_carta(j_opo.campo[s].id_carta());
     if (info_s.on_habilidad_activa != nullptr) {
+      BN_LOG("[BOT] Usa habilidad de ", info_s.nombre, " (slot=", s, ")");
       ContextoCarta ctx{j_opo,    j_hum,   -1,      flecha_ia,
                         boton_ia, carta_o, n_turno, random};
-      info_s.on_habilidad_activa(ctx, s);
+      if (info_s.on_habilidad_activa(ctx, s)) {
+        wait_frames(DELAY_ACCION_BOT_FRAMES);
+      }
     }
   }
 
@@ -1506,13 +1540,18 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
       }
     }
     if (mejor_ataque != -1) {
+      BN_LOG("[BOT] Ataca con ", info_act.nombre, " (ataque=", mejor_ataque, ")");
+      wait_frames(DELAY_ACCION_BOT_FRAMES);
       ejecutar_ataque(j_opo, j_hum, mejor_ataque, flecha_ia, random);
     } else {
+      BN_LOG("[BOT] Termina turno sin atacar (energia insuficiente)");
       mostrar_anuncio("Rival termina su turno", 40);
     }
   } else {
+    BN_LOG("[BOT] Termina turno sin atacar");
     mostrar_anuncio("Rival termina su turno", 40);
   }
+  BN_LOG("=== FIN TURNO BOT #", n_turno, " ===");
 }
 
 // ============================================================================
@@ -1647,6 +1686,7 @@ void seteo_inicial(EstadoJugador &j_hum, EstadoJugador &j_opo,
       }
     }
 
+    random.update();
     bn::core::update();
   }
 }
@@ -1803,6 +1843,7 @@ void turno_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
       }
     }
 
+    random.update();
     bn::core::update();
   }
 }
@@ -1874,16 +1915,14 @@ void barajear_mazo(bn::vector<IdCarta, 60> &deck, bn::random &random) {
   if (n <= 1) {
     return;
   }
-  for (int pass = 0; pass < 3; ++pass) {
-    for (int i = 0; i < n; ++i) {
-      int j = random.get_int(0, n);
-      if (j >= n) {
-        j = n - 1;
-      }
-      IdCarta temp = deck[i];
-      deck[i] = deck[j];
-      deck[j] = temp;
+  for (int i = n - 1; i > 0; --i) {
+    int j = random.get_int(0, i + 1);
+    if (j > i) {
+      j = i;
     }
+    IdCarta temp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = temp;
   }
 }
 

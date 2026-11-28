@@ -1,6 +1,12 @@
 #include "bn_core.h"
+#include "bn_keypad.h"
 #include "bn_random.h"
+#include "bn_regular_bg_items_playmat.h"
+#include "bn_regular_bg_ptr.h"
+#include "bn_sprite_ptr.h"
+#include "bn_sprite_text_generator.h"
 #include "bn_vector.h"
+#include "common_variable_8x8_sprite_font.h"
 
 #include "enumeraciones.h"
 #include "funciones_combate.h"
@@ -43,6 +49,25 @@ bn::vector<IdCarta, 60> construir_deck_mew_fusion() {
   return deck;
 }
 
+void esperar_inicio_con_entropia(bn::random &random) {
+  bn::regular_bg_ptr fondo = bn::regular_bg_items::playmat.create_bg(0, 0);
+  bn::sprite_text_generator text(common::variable_8x8_sprite_font);
+  text.set_center_alignment();
+
+  bn::vector<bn::sprite_ptr, 32> sprites;
+  text.generate(0, -16, "POKEMON TCG ISLAND", sprites);
+  text.generate(0, 8, "Presiona A o START", sprites);
+
+  while (!bn::keypad::a_pressed() && !bn::keypad::start_pressed()) {
+    random.update();
+    bn::core::update();
+  }
+  while (bn::keypad::a_held() || bn::keypad::start_held()) {
+    random.update();
+    bn::core::update();
+  }
+}
+
 } // namespace
 
 int main() {
@@ -53,6 +78,7 @@ int main() {
   bn::vector<IdCarta, 60> deck2 = deck1;
 
   while (true) {
+    esperar_inicio_con_entropia(random);
     combate(deck1, deck2, random);
     bn::core::update();
   }

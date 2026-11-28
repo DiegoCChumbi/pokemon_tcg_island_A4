@@ -12,9 +12,13 @@
 #include "enumeraciones.h"
 #include "estatus.h"
 
+struct InfoCarta;
+using FnFiltroSlot = bool (*)(const SlotPokemon &slot);
+using FnFiltroCarta = bool (*)(const InfoCarta &info);
+
 // Estado de un jugador en RAM (~350 bytes en lugar de 3,000+ bytes)
 struct EstadoJugador {
-  uint8_t quien = JUGADOR;
+  uint8_t quien;
   bn::vector<IdCarta, 60> deck;
   bn::vector<IdCarta, 60> mano;
   bn::vector<bn::sprite_ptr, 60> mano_sprites;
@@ -52,10 +56,32 @@ void intercambiar_slots_campo(EstadoJugador &jug, int slot_a, int slot_b);
 void colocar_basico_en_campo(EstadoJugador &jug, int slot, IdCarta id);
 int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
                            bn::sprite_ptr &flecha, int condicion,
-                           bool solo_banca = false);
+                           bool solo_banca = false,
+                           FnFiltroSlot filtro = nullptr,
+                           bool permitir_cancelar = true,
+                           int slot_excluido = -1);
 int elegir_objetivo_campo(EstadoJugador &quien_decide, EstadoJugador &objetivo,
                           bn::sprite_ptr &flecha, int condicion,
-                          bool solo_banca = false);
+                          bool solo_banca = false,
+                          FnFiltroSlot filtro = nullptr,
+                          bool permitir_cancelar = true,
+                          int slot_excluido = -1);
+int elegir_carta_deck(EstadoJugador &quien_decide, EstadoJugador &otro,
+                      bn::sprite_ptr &flecha,
+                      FnFiltroCarta filtro = nullptr,
+                      bn::string_view titulo = "Elige carta del mazo",
+                      bool permitir_cancelar = true);
+int elegir_carta_mano(EstadoJugador &quien_decide, EstadoJugador &otro,
+                      bn::sprite_ptr &flecha, int indice_excluido_1 = -1,
+                      int indice_excluido_2 = -1,
+                      FnFiltroCarta filtro = nullptr,
+                      bn::string_view titulo = "Elige carta de tu mano");
+int elegir_ataque_pokemon(const SlotPokemon &slot, IdCarta id_carta_origen,
+                          bn::sprite_ptr &flecha, bool verificar_energia);
+bool confirmar_accion(bn::string_view pregunta);
+void debilitar_slot(EstadoJugador &defensor, int slot_idx,
+                    EstadoJugador &atacante,
+                    bn::sprite_ptr *flecha = nullptr);
 
 void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
              const bn::vector<IdCarta, 60> &mazo_inicial_o, bn::random &random);

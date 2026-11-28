@@ -42,9 +42,9 @@ main.o: /home/chumbi/Proyectos/pokemon_tcg_island_A4/src/main.cpp \
  /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_point.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point_fwd.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_optional.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_optional.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/estatus.h
@@ -91,9 +91,9 @@ main.o: /home/chumbi/Proyectos/pokemon_tcg_island_A4/src/main.cpp \
 /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_point.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point_fwd.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_optional.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_optional.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/estatus.h:

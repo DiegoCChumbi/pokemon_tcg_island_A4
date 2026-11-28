@@ -25,30 +25,184 @@
 namespace {
 
 // ============================================================================
+// PREDICADOS DE FILTRADO REUTILIZABLES
+// ============================================================================
+
+bool filtro_energia_basica(const InfoCarta &info) {
+  return info.tipo1 == ENERGIAS_BASICA;
+}
+
+bool filtro_pokemon_basico(const InfoCarta &info) { return info.es_basico(); }
+
+bool filtro_es_pokemon(const InfoCarta &info) { return info.es_pokemon(); }
+
+bool filtro_carta_objeto(const InfoCarta &info) {
+  return info.tipo1 == NO_POKEMON && info.tipo2 == OBJETO;
+}
+
+bool filtro_cristal_niebla(const InfoCarta &info) {
+  return info.tipo2 == PSIQUICO &&
+         (info.es_basico() || info.tipo1 == ENERGIAS_BASICA);
+}
+
+bool filtro_slot_golpe_fusion(const SlotPokemon &slot) {
+  return slot.ocupado() && obtener_info_carta(slot.id_carta()).es_golpe_fusion();
+}
+
+bool filtro_slot_golpe_fusion_copiable(const SlotPokemon &slot) {
+  if (!slot.ocupado()) {
+    return false;
+  }
+  const InfoCarta &info = obtener_info_carta(slot.id_carta());
+  return info.es_golpe_fusion() && info.num_ataques > 0;
+}
+
+bool filtro_slot_con_ps(const SlotPokemon &slot) {
+  return slot.ocupado() && slot.obtener_ps_restantes() > 0;
+}
+
+// ============================================================================
 // EFECTOS DE CARTAS (Viven junto a la definicion de cada carta)
 // ============================================================================
 
-void efecto_mezcla_energia(EstadoJugador &atacante,
-                           EstadoJugador & /*defensor*/, int slot_atacante,
+void efecto_mezcla_energia(EstadoJugador &atacante, EstadoJugador &defensor,
+                           int /*slot_atacante*/, bn::sprite_ptr &flecha,
                            bn::random &random) {
-  for (int i = 0; i < atacante.deck.size(); ++i) {
-    if (obtener_info_carta(atacante.deck[i]).tipo1 == ENERGIAS_BASICA) {
-      uint8_t tipo_e = obtener_info_carta(atacante.deck[i]).tipo2;
-      atacante.deck.erase(atacante.deck.begin() + i);
-      atacante.unir_energia_a_slot(slot_atacante, tipo_e);
-      barajear_mazo(atacante.deck, random);
-      return;
+  int idx_energia = elegir_carta_deck(atacante, defensor, flecha,
+                                      filtro_energia_basica,
+                                      "Mezcla: Elige Energia", true);
+  if (idx_energia != -1) {
+    int slot_obj = elegir_objetivo_campo(atacante, defensor, flecha, DE_JUEGO_J,
+                                         false, filtro_slot_golpe_fusion, true);
+    if (slot_obj != -1) {
+      uint8_t tipo_e = obtener_info_carta(atacante.deck[idx_energia]).tipo2;
+      atacante.deck.erase(atacante.deck.begin() + idx_energia);
+      atacante.unir_energia_a_slot(slot_obj, tipo_e);
+      mostrar_anuncio("Energia unida!", 40);
+    }
+  }
+  barajear_mazo(atacante.deck, random);
+}
+
+void efecto_salto_psiquico(EstadoJugador &atacante, EstadoJugador &defensor,
+                           int slot_atacante, bn::sprite_ptr &flecha,
+                           bn::random &random) {
+  if (atacante.cantidad_en_campo() < 2) {
+    return;
+  }
+  bool devolver = (atacante.quien == JUGADOR)
+                      ? confirmar_accion("Devolver Pokemon al mazo?")
+                      : false;
+  if (!devolver) {
+    return;
+  }
+
+  SlotPokemon &slot = atacante.campo[slot_atacante];
+  if (!slot.ocupado()) {
+    return;
+  }
+  if (!atacante.deck.full()) {
+    atacante.deck.push_back(slot.id_carta());
+  }
+  if (slot.id_preevolucion() != CARTA_NINGUNA && !atacante.deck.full()) {
+    atacante.deck.push_back(slot.id_preevolucion());
+  }
+  if (slot.id_herramienta() != CARTA_NINGUNA && !atacante.deck.full()) {
+    atacante.deck.push_back(slot.id_herramienta());
+  }
+  for (uint8_t tipo_e : slot.obtener_energias()) {
+    if (tipo_e == PSIQUICO && !atacante.deck.full()) {
+      atacante.deck.push_back(ENERGIA_PSIQUICA);
+    }
+  }
+  slot.limpiar();
+  barajear_mazo(atacante.deck, random);
+
+  mostrar_anuncio("Elige nuevo Activo", 35);
+  int nuevo_activo = elegir_objetivo_campo(atacante, defensor, flecha,
+                                           DE_JUEGO_J, true, nullptr, false);
+  if (nuevo_activo > 0) {
+    intercambiar_slots_campo(atacante, 0, nuevo_activo);
+  }
+}
+
+void efecto_gotas_brillantes(EstadoJugador &atacante, EstadoJugador &defensor,
+                             int /*slot_atacante*/, bn::sprite_ptr &flecha,
+                             bn::random & /*random*/) {
+  for (int c = 0; c < 5; ++c) {
+    bool hay_vivos = false;
+    for (int s = 0; s < 6; ++s) {
+      if (filtro_slot_con_ps(defensor.campo[s])) {
+        hay_vivos = true;
+        break;
+      }
+    }
+    if (!hay_vivos) {
+      break;
+    }
+
+    int slot_obj = -1;
+    if (atacante.quien == JUGADOR) {
+      bn::string<24> msg = "Contador ";
+      msg.append(bn::to_string<8>(c + 1));
+      msg.append("/5 (+10)");
+      mostrar_anuncio(msg, 20);
+      slot_obj = elegir_objetivo_campo(atacante, defensor, flecha, DE_JUEGO_O,
+                                       false, filtro_slot_con_ps, false);
+    } else {
+      slot_obj = elegir_objetivo_campo(atacante, defensor, flecha, DE_JUEGO_O,
+                                       false, filtro_slot_con_ps, false);
+    }
+    if (slot_obj != -1) {
+      defensor.campo[slot_obj].recibir_danho(10);
+    }
+  }
+
+  for (int s = 5; s >= 0; --s) {
+    if (defensor.campo[s].ocupado() &&
+        defensor.campo[s].obtener_ps_restantes() <= 0) {
+      debilitar_slot(defensor, s, atacante, &flecha);
     }
   }
 }
 
-AtaqueResuelto resolver_golpe_fusion_cruzado(const EstadoJugador &atacante,
-                                             const EstadoJugador &defensor,
+AtaqueResuelto resolver_golpe_fusion_cruzado(EstadoJugador &atacante,
+                                             EstadoJugador &defensor,
                                              IdCarta carta_actual,
-                                             int indice_actual) {
+                                             int indice_actual,
+                                             bn::sprite_ptr &flecha) {
   AtaqueResuelto res{carta_actual, indice_actual};
-  int16_t mejor_danho = -1;
 
+  if (atacante.quien == JUGADOR) {
+    bool hay_copiable = false;
+    for (int i = 1; i < 6; ++i) {
+      if (filtro_slot_golpe_fusion_copiable(atacante.campo[i]) &&
+          atacante.campo[i].id_carta() != carta_actual) {
+        hay_copiable = true;
+        break;
+      }
+    }
+    if (!hay_copiable) {
+      return res;
+    }
+
+    mostrar_anuncio("Elige Golpe Fusion en Banca", 35);
+    int slot_banca = elegir_objetivo_campo(
+        atacante, defensor, flecha, DE_JUEGO_J, true,
+        filtro_slot_golpe_fusion_copiable, false);
+    if (slot_banca > 0) {
+      IdCarta id_b = atacante.campo[slot_banca].id_carta();
+      int atk_b = elegir_ataque_pokemon(atacante.campo[slot_banca], id_b,
+                                        flecha, false);
+      if (atk_b >= 0) {
+        res.carta_origen = id_b;
+        res.indice_ataque = atk_b;
+      }
+    }
+    return res;
+  }
+
+  int16_t mejor_danho = -1;
   for (int i = 1; i < 6; ++i) {
     if (!atacante.campo[i].ocupado()) {
       continue;
@@ -132,6 +286,13 @@ bool jugar_pase_combate_vip(ContextoCarta &ctx) {
     }
     return false;
   }
+  if (ctx.jugador.primer_slot_libre_banca() == -1) {
+    if (ctx.jugador.quien == JUGADOR) {
+      mostrar_anuncio("Tu Banca esta llena!", 45);
+    }
+    return false;
+  }
+  ctx.boton_usar.set_visible(false);
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
   int bajados = 0;
@@ -140,25 +301,22 @@ bool jugar_pase_combate_vip(ContextoCarta &ctx) {
     if (slot_b == -1) {
       break;
     }
-    int idx_basico = -1;
-    for (int d = 0; d < ctx.jugador.deck.size(); ++d) {
-      if (obtener_info_carta(ctx.jugador.deck[d]).es_basico()) {
-        idx_basico = d;
-        if (ctx.jugador.deck[d] == GENESECT_V || ctx.jugador.deck[d] == MEW_V) {
-          break;
-        }
-      }
+    int idx_basico = elegir_carta_deck(ctx.jugador, ctx.oponente, ctx.flecha,
+                                       filtro_pokemon_basico,
+                                       k == 0 ? "VIP: Basico 1/2"
+                                              : "VIP: Basico 2/2",
+                                       true);
+    if (idx_basico == -1) {
+      break;
     }
-    if (idx_basico != -1) {
-      IdCarta b_id = ctx.jugador.deck[idx_basico];
-      ctx.jugador.deck.erase(ctx.jugador.deck.begin() + idx_basico);
-      colocar_basico_en_campo(ctx.jugador, slot_b, b_id);
-      ++bajados;
-    }
+    IdCarta b_id = ctx.jugador.deck[idx_basico];
+    ctx.jugador.deck.erase(ctx.jugador.deck.begin() + idx_basico);
+    colocar_basico_en_campo(ctx.jugador, slot_b, b_id);
+    ++bajados;
   }
   barajear_mazo(ctx.jugador.deck, ctx.random);
   mostrar_anuncio(bajados > 0 ? "VIP: Basicos a la Banca!"
-                              : "No habia basicos en mazo",
+                              : "VIP: Sin basicos elegidos",
                   50);
   return true;
 }
@@ -184,20 +342,29 @@ bool jugar_ordenes_de_jefes(ContextoCarta &ctx) {
 }
 
 bool jugar_cramobot(ContextoCarta &ctx) {
-  int idx_otro_objeto = -1;
+  bool tiene_otro_objeto = false;
   for (int m = 0; m < ctx.jugador.mano.size(); ++m) {
-    if (m != ctx.indice_mano) {
-      const InfoCarta &m_info = obtener_info_carta(ctx.jugador.mano[m]);
-      if (m_info.tipo1 == NO_POKEMON && m_info.tipo2 == OBJETO) {
-        idx_otro_objeto = m;
-        break;
-      }
+    if (m != ctx.indice_mano &&
+        filtro_carta_objeto(obtener_info_carta(ctx.jugador.mano[m]))) {
+      tiene_otro_objeto = true;
+      break;
     }
   }
-  if (idx_otro_objeto == -1) {
-    mostrar_anuncio("Requiere descartar 1 Objeto", 45);
+  if (!tiene_otro_objeto) {
+    if (ctx.jugador.quien == JUGADOR) {
+      mostrar_anuncio("Requiere descartar 1 Objeto", 45);
+    }
     return false;
   }
+
+  ctx.boton_usar.set_visible(false);
+  int idx_otro_objeto = elegir_carta_mano(
+      ctx.jugador, ctx.oponente, ctx.flecha, ctx.indice_mano, -1,
+      filtro_carta_objeto, "Cramobot: Descarta 1 Objeto");
+  if (idx_otro_objeto == -1) {
+    return false;
+  }
+
   int primero =
       ctx.indice_mano > idx_otro_objeto ? ctx.indice_mano : idx_otro_objeto;
   int segundo =
@@ -206,9 +373,16 @@ bool jugar_cramobot(ContextoCarta &ctx) {
   ctx.jugador.descarte.push_back(quitar_de_mano(ctx.jugador, segundo));
 
   if (ctx.random.get_int(0, 2) == 1 && !ctx.jugador.deck.empty()) {
-    robar_cartas(ctx.jugador, ctx.sprite_tope_deck, 1);
+    mostrar_anuncio("Cramobot: Cara! Busca 1 carta", 45);
+    int idx_buscada = elegir_carta_deck(ctx.jugador, ctx.oponente, ctx.flecha,
+                                        nullptr, "Cramobot: Elige 1 carta",
+                                        true);
+    if (idx_buscada != -1) {
+      IdCarta elegida = ctx.jugador.deck[idx_buscada];
+      ctx.jugador.deck.erase(ctx.jugador.deck.begin() + idx_buscada);
+      agregar_a_mano(ctx.jugador, elegida);
+    }
     barajear_mazo(ctx.jugador.deck, ctx.random);
-    mostrar_anuncio("Cramobot: Cara! +1 carta", 50);
   } else {
     mostrar_anuncio("Cramobot: Cruz! Fallo", 50);
   }
@@ -217,30 +391,42 @@ bool jugar_cramobot(ContextoCarta &ctx) {
 
 bool jugar_brillo_de_camila(ContextoCarta &ctx) {
   if (ctx.jugador.contar_golpe_fusion_en_campo() == 0) {
-    mostrar_anuncio("Sin Pokemon Golpe Fusion", 45);
+    if (ctx.jugador.quien == JUGADOR) {
+      mostrar_anuncio("Sin Pokemon Golpe Fusion", 45);
+    }
     return false;
   }
+  ctx.boton_usar.set_visible(false);
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
 
   int unidas = 0;
-  for (int s = 0; s < 6 && unidas < 2; ++s) {
-    if (ctx.jugador.campo[s].ocupado() &&
-        obtener_info_carta(ctx.jugador.campo[s].id_carta()).es_golpe_fusion()) {
-      for (int d = 0; d < ctx.jugador.deck.size(); ++d) {
-        if (obtener_info_carta(ctx.jugador.deck[d]).tipo1 == ENERGIAS_BASICA) {
-          uint8_t t_e = obtener_info_carta(ctx.jugador.deck[d]).tipo2;
-          ctx.jugador.deck.erase(ctx.jugador.deck.begin() + d);
-          ctx.jugador.unir_energia_a_slot(s, t_e);
-          ++unidas;
-          break;
-        }
-      }
+  int primer_slot = -1;
+  int max_fusions = ctx.jugador.contar_golpe_fusion_en_campo();
+  int limite = max_fusions < 2 ? max_fusions : 2;
+
+  for (int k = 0; k < limite; ++k) {
+    int slot_obj = elegir_objetivo_campo(
+        ctx.jugador, ctx.oponente, ctx.flecha, DE_JUEGO_J, false,
+        filtro_slot_golpe_fusion, true, primer_slot);
+    if (slot_obj == -1) {
+      break;
     }
+    int idx_energia = elegir_carta_deck(ctx.jugador, ctx.oponente, ctx.flecha,
+                                        filtro_energia_basica,
+                                        "Camila: Elige Energia", true);
+    if (idx_energia == -1) {
+      break;
+    }
+    uint8_t t_e = obtener_info_carta(ctx.jugador.deck[idx_energia]).tipo2;
+    ctx.jugador.deck.erase(ctx.jugador.deck.begin() + idx_energia);
+    ctx.jugador.unir_energia_a_slot(slot_obj, t_e);
+    primer_slot = slot_obj;
+    ++unidas;
   }
   barajear_mazo(ctx.jugador.deck, ctx.random);
   mostrar_anuncio(unidas > 0 ? "Brillo de Camila: +Energia!"
-                             : "Sin energias en el mazo",
+                             : "Sin energias elegidas",
                   50);
   return true;
 }
@@ -264,10 +450,11 @@ bool jugar_cuerda_huida(ContextoCarta &ctx) {
   }
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
-  for (int s = 1; s < 6; ++s) {
-    if (ctx.oponente.campo[s].ocupado()) {
-      intercambiar_slots_campo(ctx.oponente, 0, s);
-      break;
+  if (ctx.oponente.cantidad_en_campo() >= 2) {
+    int slot_banca_o = elegir_objetivo_campo(
+        ctx.oponente, ctx.jugador, ctx.flecha, DE_JUEGO_J, true, nullptr, false);
+    if (slot_banca_o > 0) {
+      intercambiar_slots_campo(ctx.oponente, 0, slot_banca_o);
     }
   }
   if (slot_banca_j > 0) {
@@ -278,17 +465,12 @@ bool jugar_cuerda_huida(ContextoCarta &ctx) {
 }
 
 bool jugar_cristal_niebla(ContextoCarta &ctx) {
+  ctx.boton_usar.set_visible(false);
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
-  int idx_encontrado = -1;
-  for (int d = 0; d < ctx.jugador.deck.size(); ++d) {
-    const InfoCarta &c_info = obtener_info_carta(ctx.jugador.deck[d]);
-    if (c_info.tipo2 == PSIQUICO &&
-        (c_info.es_basico() || c_info.tipo1 == ENERGIAS_BASICA)) {
-      idx_encontrado = d;
-      break;
-    }
-  }
+  int idx_encontrado = elegir_carta_deck(
+      ctx.jugador, ctx.oponente, ctx.flecha, filtro_cristal_niebla,
+      "Niebla: Psiquico/Energia", true);
   if (idx_encontrado != -1) {
     IdCarta encontrada = ctx.jugador.deck[idx_encontrado];
     ctx.jugador.deck.erase(ctx.jugador.deck.begin() + idx_encontrado);
@@ -297,7 +479,7 @@ bool jugar_cristal_niebla(ContextoCarta &ctx) {
     mostrar_anuncio("Cristal Niebla: Carta a mano!", 50);
   } else {
     barajear_mazo(ctx.jugador.deck, ctx.random);
-    mostrar_anuncio("No se encontro carta Psiquica", 45);
+    mostrar_anuncio("No se eligio carta Psiquica", 45);
   }
   return true;
 }
@@ -332,34 +514,43 @@ bool jugar_cambio(ContextoCarta &ctx) {
 
 bool jugar_ultra_ball(ContextoCarta &ctx) {
   if (ctx.jugador.mano.size() < 3) {
-    mostrar_anuncio("Necesitas 2 cartas mas!", 45);
+    if (ctx.jugador.quien == JUGADOR) {
+      mostrar_anuncio("Necesitas 2 cartas mas!", 45);
+    }
     return false;
   }
-  IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
-  ctx.jugador.descarte.push_back(id);
-  for (int k = 0; k < 2; ++k) {
-    IdCarta desc = quitar_de_mano(ctx.jugador, ctx.jugador.mano.size() - 1);
-    ctx.jugador.descarte.push_back(desc);
+  ctx.boton_usar.set_visible(false);
+  int desc1 = elegir_carta_mano(ctx.jugador, ctx.oponente, ctx.flecha,
+                                ctx.indice_mano, -1, nullptr,
+                                "Ultra Ball: Descarta 1/2");
+  if (desc1 == -1) {
+    return false;
   }
-  bool tiene_mew_v = false;
-  for (int s = 0; s < 6; ++s) {
-    if (ctx.jugador.campo[s].id_carta() == MEW_V) {
-      tiene_mew_v = true;
+  int desc2 = elegir_carta_mano(ctx.jugador, ctx.oponente, ctx.flecha,
+                                ctx.indice_mano, desc1, nullptr,
+                                "Ultra Ball: Descarta 2/2");
+  if (desc2 == -1) {
+    return false;
+  }
+
+  // Ordenar los 3 indices de mayor a menor para no desplazar posiciones al borrar
+  int idxs[3] = {ctx.indice_mano, desc1, desc2};
+  for (int a = 0; a < 2; ++a) {
+    for (int b = a + 1; b < 3; ++b) {
+      if (idxs[b] > idxs[a]) {
+        int tmp = idxs[a];
+        idxs[a] = idxs[b];
+        idxs[b] = tmp;
+      }
     }
   }
-  int idx_poke = -1;
-  for (int d = 0; d < ctx.jugador.deck.size(); ++d) {
-    if (obtener_info_carta(ctx.jugador.deck[d]).es_pokemon()) {
-      idx_poke = d;
-      if (tiene_mew_v && ctx.jugador.deck[d] == MEW_VMAX) {
-        break;
-      }
-      if (!tiene_mew_v &&
-          (ctx.jugador.deck[d] == MEW_V || ctx.jugador.deck[d] == GENESECT_V)) {
-        break;
-      }
-    }
+  for (int idx : idxs) {
+    ctx.jugador.descarte.push_back(quitar_de_mano(ctx.jugador, idx));
   }
+
+  int idx_poke = elegir_carta_deck(ctx.jugador, ctx.oponente, ctx.flecha,
+                                   filtro_es_pokemon, "Ultra Ball: Elige Poke",
+                                   true);
   if (idx_poke != -1) {
     IdCarta p_id = ctx.jugador.deck[idx_poke];
     ctx.jugador.deck.erase(ctx.jugador.deck.begin() + idx_poke);
@@ -440,7 +631,7 @@ constexpr InfoCarta TABLA_CARTAS[TOTAL_CARTAS] = {
        false,
        nullptr,
        nullptr,
-       nullptr}},
+       efecto_salto_psiquico}},
      &bn::sprite_items::mew_v,
      0,
      64,
@@ -636,13 +827,13 @@ constexpr InfoCarta TABLA_CARTAS[TOTAL_CARTAS] = {
      1,
      {{2,
        {FUEGO, NORMAL, 0, 0, 0},
-       50,
+       0,
        "Gotas Brillantes",
        false,
        false,
        nullptr,
        nullptr,
-       nullptr},
+       efecto_gotas_brillantes},
       {0, {0, 0, 0, 0, 0}, 0, "", false, false, nullptr, nullptr, nullptr}},
      &bn::sprite_items::oricorio,
      -1,
@@ -650,8 +841,8 @@ constexpr InfoCarta TABLA_CARTAS[TOTAL_CARTAS] = {
      "HAB: Lección de Fervor\n"
      "Los ataques de los Pokémon de tu rival hacen 20 puntos de daño menos a todos tus Pokémon Golpe Fusión. No puedes aplicar más de 1 habilidad Lección de Fervor a la vez.\n"
      "---\n"
-     "    Gotas Brillantes  50\n"
-     "Pon 5 contadores de daño en el Pokémon Activo de tu rival."},
+     "    Gotas Brillantes\n"
+     "Pon 5 contadores de daño en los Pokémon de tu rival de la manera que desees."},
     // [PASE_COMBATE_VIP]
     {PASE_COMBATE_VIP,
      "Pase de Combate VIP",

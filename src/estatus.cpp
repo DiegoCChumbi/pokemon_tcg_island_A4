@@ -106,6 +106,24 @@ void SlotPokemon::ocultar_sprites(bool ocultar) {
     }
 }
 
+void SlotPokemon::liberar_sprites() {
+    sprite_pokemon.reset();
+    energias_sprites.clear();
+}
+
+void SlotPokemon::reconstruir_sprites(bn::fixed_point pos) {
+    liberar_sprites();
+    if(!ocupado()) {
+        return;
+    }
+    sprite_pokemon = crear_sprite_carta(carta_actual, pos.x(), pos.y(), false);
+    int n = 0;
+    for(uint8_t tipo : energias_atachadas) {
+        dibuja_mini_energia(tipo, pos.x() - 7 + n * 4, pos.y() + 10, energias_sprites);
+        ++n;
+    }
+}
+
 void SlotPokemon::limpiar() {
     carta_actual = CARTA_NINGUNA;
     preevolucion_debajo = CARTA_NINGUNA;

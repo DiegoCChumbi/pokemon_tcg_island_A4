@@ -42,11 +42,13 @@ using FnCalcularDanho = void (*)(ContextoAtaque &ctx);
 using FnModificadorPasivo = void (*)(ContextoAtaque &ctx);
 using FnEfectoPostAtaque = void (*)(EstadoJugador &atacante,
                                     EstadoJugador &defensor, int slot_atacante,
+                                    bn::sprite_ptr &flecha,
                                     bn::random &random);
-using FnResolverAtaque = AtaqueResuelto (*)(const EstadoJugador &atacante,
-                                            const EstadoJugador &defensor,
+using FnResolverAtaque = AtaqueResuelto (*)(EstadoJugador &atacante,
+                                            EstadoJugador &defensor,
                                             IdCarta carta_actual,
-                                            int indice_actual);
+                                            int indice_actual,
+                                            bn::sprite_ptr &flecha);
 using FnJugarCarta = bool (*)(ContextoCarta &ctx);
 using FnHabilidadActiva = bool (*)(ContextoCarta &ctx, int slot_origen);
 using FnAlUnirEnergia = void (*)(EstadoJugador &jug, int slot_objetivo);

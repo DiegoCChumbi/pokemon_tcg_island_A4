@@ -60,6 +60,8 @@ public:
   void eliminar_una_energia(bn::fixed_point pos);
   void actualizar_posicion_visual(bn::fixed_point pos);
   void ocultar_sprites(bool ocultar);
+  void liberar_sprites();
+  void reconstruir_sprites(bn::fixed_point pos);
   void limpiar();
 
   // Verifica si las energias unidas cubren el costo del ataque indicado (0 o 1)

@@ -47,13 +47,13 @@ base_datos_cartas.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_string.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_vector.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_vector_fwd.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_array.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_sprite_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_optional.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_vector.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_vector_fwd.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/estatus.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_brillo_de_camila.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_cambio.h \
@@ -119,13 +119,13 @@ base_datos_cartas.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_string.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_vector.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_vector_fwd.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_array.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_sprite_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_optional.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_vector.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_vector_fwd.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/estatus.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_brillo_de_camila.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_cambio.h:

@@ -98,7 +98,7 @@ int generar_texto_con_wrap(bn::sprite_text_generator &text_gen,
 
         bn::string_view linea =
             parrafo.substr(ini_linea, mejor_fin - ini_linea);
-        if (text_sprites.size() < max_sprites) {
+        if (text_sprites.size() + 6 < max_sprites) {
           text_gen.generate(x, y, linea, text_sprites);
         }
         y += 14;
@@ -173,13 +173,13 @@ void mostrar_informacion(IdCarta id) {
     int num_lineas = generar_texto_con_wrap(text_gen, actual.texto, -6, y,
                                             y_segundo_ataque, text_sprites, 86);
 
-    if (actual.debilidad != 0 && text_sprites.size() < 90) {
+    if (actual.debilidad != 0 && text_sprites.size() + 4 < text_sprites.max_size()) {
       text_gen.generate(5, y + 14, "x2", text_sprites);
     }
-    if (actual.resistencia != 0 && text_sprites.size() < 92) {
+    if (actual.resistencia != 0 && text_sprites.size() + 4 < text_sprites.max_size()) {
       text_gen.generate(35, y + 14, "-30", text_sprites);
     }
-    if (text_sprites.size() < 94) {
+    if (text_sprites.size() + 4 < text_sprites.max_size()) {
       text_gen.generate(70, y + 14, "Retirada", text_sprites);
     }
 

@@ -1293,23 +1293,78 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
   }
 
   const InfoCarta &info = obtener_info_carta(slot.id_carta());
+  bool tiene_hab_disponible =
+      (info.on_habilidad_activa != nullptr && !slot.uso_habilidad());
 
-  // 1. Habilidad activa del Pokémon en campo
-  if (info.on_habilidad_activa != nullptr && !slot.uso_habilidad()) {
+  // Menú contextual en la parte media ligeramente a la derecha
+  // Para Banca: [Retirar] y opcionalmente [Habilidad]
+  // Para Activo con habilidad disponible: [Atacar] y [Habilidad]
+  int accion_elegida = 0; // 0 = Retirar (Banca) o Atacar (Activo), 1 = Habilidad
+  if (slot_idx > 0 || tiene_hab_disponible) {
+    int num_opciones = tiene_hab_disponible ? 2 : 1;
+    const char *lbl_primaria = (slot_idx > 0) ? "Retirar" : "Atacar";
+
+    bn::sprite_text_generator text_menu(common::variable_8x8_sprite_font);
+    text_menu.set_left_alignment();
+    text_menu.set_bg_priority(0);
+    bn::vector<bn::sprite_ptr, 24> menu_sprites;
+
+    bn::fixed_point pos_ini_flecha = flecha.position();
+    flecha.set_visible(false);
+    espera_a_soltado();
+    espera_b_soltado();
+
+    bool redibujar = true;
+    bool confirmado = false;
+    while (!bn::keypad::b_pressed()) {
+      if (redibujar) {
+        menu_sprites.clear();
+        bn::string<24> op0 = (accion_elegida == 0) ? "> " : "  ";
+        op0.append(lbl_primaria);
+        text_menu.generate(28, -8, op0, menu_sprites);
+
+        if (tiene_hab_disponible) {
+          bn::string<24> op1 = (accion_elegida == 1) ? "> " : "  ";
+          op1.append("Habilidad");
+          text_menu.generate(28, 4, op1, menu_sprites);
+        }
+        redibujar = false;
+      }
+
+      if (num_opciones > 1 &&
+          (bn::keypad::up_pressed() || bn::keypad::down_pressed())) {
+        accion_elegida = (accion_elegida + 1) % num_opciones;
+        redibujar = true;
+      } else if (bn::keypad::a_pressed()) {
+        espera_a_soltado();
+        confirmado = true;
+        break;
+      }
+
+      bn::core::update();
+    }
+
+    flecha.set_position(pos_ini_flecha);
+    flecha.set_visible(true);
+    if (!confirmado) {
+      espera_b_soltado();
+      return false;
+    }
+  }
+
+  // 1. Ejecutar Habilidad activa si fue elegida
+  if (accion_elegida == 1 && tiene_hab_disponible) {
     bn::sprite_ptr boton_dummy =
         bn::sprite_items::boton_usar.create_sprite(flecha.x(), flecha.y());
     boton_dummy.set_visible(false);
     ContextoCarta ctx{j_hum,   j_opo,       -1,
                       flecha,  boton_dummy, sprite_tope_deck_j,
                       n_turno, random};
-    bool activada = info.on_habilidad_activa(ctx, slot_idx);
-    if (activada || slot_idx != 0) {
-      return false;
-    }
+    info.on_habilidad_activa(ctx, slot_idx);
+    return false;
   }
 
-  // 2. Si es un Pokémon de la Banca, opción de Retirar al
-  // Activo hacia este slot
+  // 2. Si es un Pokémon de la Banca, retirar al Activo hacia este slot
   if (slot_idx > 0) {
     if (j_hum.retirada_usada_este_turno) {
       mostrar_anuncio("Ya retiraste este turno", 45);

@@ -7,10 +7,10 @@
 
 //======================================================================
 //
-//	mini_energia_base_bn_gfx, 64x64@4, 
+//	mini_energia_base_bn_gfx, 8x8@4, 
 //	+ palette 16 entries, not compressed
-//	+ 64 tiles Metatiled by 8x8 not compressed
-//	Total size: 32 + 2048 = 2080
+//	+ 1 tiles not compressed
+//	Total size: 32 + 32 = 64
 //
 //	Exported by Cearn's GBA Image Transmogrifier, v0.9.2
 //	( http://www.coranac.com/projects/#grit )
@@ -20,8 +20,8 @@
 #ifndef GRIT_MINI_ENERGIA_BASE_BN_GFX_H
 #define GRIT_MINI_ENERGIA_BASE_BN_GFX_H
 
-#define mini_energia_base_bn_gfxTilesLen 2048
-extern const bn::tile mini_energia_base_bn_gfxTiles[64];
+#define mini_energia_base_bn_gfxTilesLen 32
+extern const bn::tile mini_energia_base_bn_gfxTiles[1];
 
 #define mini_energia_base_bn_gfxPalLen 32
 extern const bn::color mini_energia_base_bn_gfxPal[16];
@@ -32,8 +32,8 @@ extern const bn::color mini_energia_base_bn_gfxPal[16];
 
 namespace bn::sprite_items
 {
-    constexpr inline sprite_item mini_energia_base(sprite_shape_size(sprite_shape::SQUARE, sprite_size::HUGE), 
-            sprite_tiles_item(span<const tile>(mini_energia_base_bn_gfxTiles, 64), bpp_mode::BPP_4, compression_type::NONE, 1), 
+    constexpr inline sprite_item mini_energia_base(sprite_shape_size(sprite_shape::SQUARE, sprite_size::SMALL), 
+            sprite_tiles_item(span<const tile>(mini_energia_base_bn_gfxTiles, 1), bpp_mode::BPP_4, compression_type::NONE, 1), 
             sprite_palette_item(span<const color>(mini_energia_base_bn_gfxPal, 16), bpp_mode::BPP_4, compression_type::NONE));
 }
 

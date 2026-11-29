@@ -2842,7 +2842,7 @@ void chequeo_pokemon_entre_turnos(EstadoJugador &quien_termino,
 // ============================================================================
 // FUNCIÓN PRINCIPAL DE COMBATE
 // ============================================================================
-void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
+bool combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
              const bn::vector<IdCarta, 60> &mazo_inicial_o,
              bn::random &random) {
   bn::regular_bg_ptr fondo = bn::regular_bg_items::playmat.create_bg(0, 0);
@@ -2952,44 +2952,44 @@ void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
     if (turno_es_jugador) {
       if (jugador.deck.empty()) {
         mostrar_anuncio("Sin cartas en mazo: Derrota!", 120);
-        return;
+        return false;
       }
       turno_jugador(jugador, oponente, jugador_superior, estadio_activo,
                     sprite_estadio, n_turno, random);
 
       if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
         mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
-        return;
+        return true;
       }
       chequeo_pokemon_entre_turnos(jugador, oponente, random);
       if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
         mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
-        return;
+        return true;
       }
       if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
         mostrar_anuncio("DERROTA! El rival gano", 150);
-        return;
+        return false;
       }
     } else {
       if (oponente.deck.empty()) {
         mostrar_anuncio("Rival sin mazo: VICTORIA!", 150);
-        return;
+        return true;
       }
       turno_oponente(oponente, jugador, oponente_superior, estadio_activo,
                      sprite_estadio, n_turno, random);
 
       if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
         mostrar_anuncio("DERROTA! El rival gano", 150);
-        return;
+        return false;
       }
       chequeo_pokemon_entre_turnos(oponente, jugador, random);
       if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
         mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
-        return;
+        return true;
       }
       if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
         mostrar_anuncio("DERROTA! El rival gano", 150);
-        return;
+        return false;
       }
     }
 

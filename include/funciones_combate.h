@@ -93,7 +93,7 @@ bool confirmar_accion(bn::string_view pregunta);
 void debilitar_slot(EstadoJugador &defensor, int slot_idx,
                     EstadoJugador &atacante, bn::sprite_ptr *flecha = nullptr);
 
-void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
+bool combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
              const bn::vector<IdCarta, 60> &mazo_inicial_o, bn::random &random);
 
 #endif // FUNCIONES_COMBATE_H

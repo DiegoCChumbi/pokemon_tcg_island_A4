@@ -68,15 +68,11 @@ main.o: /home/chumbi/Proyectos/pokemon_tcg_island_A4/src/main.cpp \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_fuente_compacta.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/escena_mapa.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/progreso_jugador.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_common.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_array.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_optional.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/estatus.h
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/progreso_jugador.h
 /home/chumbi/Proyectos/butano/butano/include/bn_core.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_span.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_array.h:
@@ -146,12 +142,8 @@ main.o: /home/chumbi/Proyectos/pokemon_tcg_island_A4/src/main.cpp \
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_fuente_compacta.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/escena_mapa.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/progreso_jugador.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_common.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_array.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_fixed_point.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_optional.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_string_view.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/estatus.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/progreso_jugador.h:

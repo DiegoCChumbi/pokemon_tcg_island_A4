@@ -1,0 +1,1 @@
+spr_jugador_mapa_bn_gfx.o: spr_jugador_mapa_bn_gfx.s

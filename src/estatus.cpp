@@ -3,9 +3,11 @@
 #include "funciones_cartas.h"
 #include "funciones_mini_energias.h"
 
+#include "bn_core.h"
+#include "bn_sprite_double_size_mode.h"
 #include "bn_sprite_text_generator.h"
 #include "bn_string.h"
-#include "common_variable_8x8_sprite_font.h"
+#include "fuente_compacta.h"
 
 int16_t SlotPokemon::obtener_ps_maximos() const {
     if(!ocupado()) {
@@ -86,7 +88,7 @@ void SlotPokemon::refrescar_sprites_energias(bn::fixed_point pos) {
         ++conteo[idx];
     }
 
-    bn::sprite_text_generator text_gen(common::variable_8x8_sprite_font);
+    bn::sprite_text_generator text_gen(fuente_compacta_sprite_font);
     text_gen.set_left_alignment();
 
     int x_cur = pos.x().integer() - 8;
@@ -158,6 +160,17 @@ void SlotPokemon::reconstruir_sprites(bn::fixed_point pos) {
     refrescar_sprites_energias(pos);
 }
 
+void SlotPokemon::animar_ko() {
+    if(!sprite_pokemon.has_value()) {
+        return;
+    }
+    sprite_pokemon->set_double_size_mode(bn::sprite_double_size_mode::ENABLED);
+    for(int a = 2; a <= 20; a += 2) {
+        sprite_pokemon->set_rotation_angle(a);
+        bn::core::update();
+    }
+}
+
 void SlotPokemon::limpiar() {
     carta_actual = CARTA_NINGUNA;
     preevolucion_debajo = CARTA_NINGUNA;
@@ -206,6 +219,16 @@ bool SlotPokemon::puede_pagar_ataque(int indice_ataque) const {
                 break;
             }
         }
+        // Energía Golpe Fusión proporciona cualquier tipo (1 a la vez)
+        if(!encontrada) {
+            for(int j = 0; j < energias_atachadas.size(); ++j) {
+                if(!usadas[j] && energias_atachadas[j] == GOLPE_FUSION) {
+                    usadas[j] = true;
+                    encontrada = true;
+                    break;
+                }
+            }
+        }
         if(!encontrada) {
             return false;
         }
@@ -220,4 +243,23 @@ bool SlotPokemon::puede_pagar_ataque(int indice_ataque) const {
     }
 
     return disponibles >= incoloras_requeridas;
+}
+
+bool SlotPokemon::tiene_energia_golpe_fusion() const {
+    for(uint8_t t : energias_atachadas) {
+        if(t == GOLPE_FUSION) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int SlotPokemon::contar_energias_golpe_fusion() const {
+    int count = 0;
+    for(uint8_t t : energias_atachadas) {
+        if(t == GOLPE_FUSION) {
+            ++count;
+        }
+    }
+    return count;
 }

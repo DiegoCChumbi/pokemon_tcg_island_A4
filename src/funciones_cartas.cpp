@@ -1,6 +1,7 @@
 #include "funciones_cartas.h"
 #include "base_datos_cartas.h"
 
+#include "bn_sprite_builder.h"
 #include "bn_sprite_palette_item.h"
 #include "bn_sprite_items_carta_back.h"
 #include "bn_sprite_items_base.h"
@@ -17,6 +18,7 @@
 #include "bn_sprite_items_vstar_habilidad.h"
 #include "bn_sprite_items_objeto.h"
 #include "bn_sprite_items_energia_agua.h"
+#include "bn_sprite_items_energia_golpe_fusion.h"
 
 #include "bn_sprite_palette_items_p_agua.h"
 #include "bn_sprite_palette_items_p_dragon.h"
@@ -133,6 +135,16 @@ constexpr const bn::sprite_palette_item* PALETAS_ENERGIA[11] = {
     &bn::sprite_palette_items::p_energia_siniestro
 };
 
+bn::sprite_ptr crear_con_paleta(const bn::sprite_item &item,
+                                  const bn::sprite_palette_item *paleta,
+                                  bn::fixed x, bn::fixed y) {
+  if (paleta != nullptr) {
+    return bn::sprite_item(item.shape_size(), item.tiles_item(), *paleta)
+        .create_sprite(x, y);
+  }
+  return item.create_sprite(x, y);
+}
+
 } // namespace
 
 bn::sprite_ptr crear_sprite_carta_tipos(uint8_t tipo1, uint8_t tipo2, bn::fixed x, bn::fixed y) {
@@ -148,41 +160,25 @@ bn::sprite_ptr crear_sprite_carta_tipos(uint8_t tipo1, uint8_t tipo2, bn::fixed 
         if(tipo2 == SINIESTRO) {
             return bn::sprite_items::siniestro.create_sprite(x, y);
         }
-        bn::sprite_ptr s = bn::sprite_items::base.create_sprite(x, y);
-        if(PALETAS_NORMAL_C[tipo2] != nullptr) {
-            s.set_palette(*PALETAS_NORMAL_C[tipo2]);
-        }
-        return s;
+        return crear_con_paleta(bn::sprite_items::base, PALETAS_NORMAL_C[tipo2], x, y);
     }
     case NORMAL_C_H: {
         if(tipo2 == SINIESTRO) {
             return bn::sprite_items::siniestro_habilidad.create_sprite(x, y);
         }
-        bn::sprite_ptr s = bn::sprite_items::base_habilidad.create_sprite(x, y);
-        if(PALETAS_NORMAL_C_H[tipo2] != nullptr) {
-            s.set_palette(*PALETAS_NORMAL_C_H[tipo2]);
-        }
-        return s;
+        return crear_con_paleta(bn::sprite_items::base_habilidad, PALETAS_NORMAL_C_H[tipo2], x, y);
     }
     case V: {
         if(tipo2 == SINIESTRO) {
             return bn::sprite_items::siniestro_v.create_sprite(x, y);
         }
-        bn::sprite_ptr s = bn::sprite_items::base_v.create_sprite(x, y);
-        if(PALETAS_V[tipo2] != nullptr) {
-            s.set_palette(*PALETAS_V[tipo2]);
-        }
-        return s;
+        return crear_con_paleta(bn::sprite_items::base_v, PALETAS_V[tipo2], x, y);
     }
     case V_H: {
         if(tipo2 == SINIESTRO) {
             return bn::sprite_items::siniestro_v_habilidad.create_sprite(x, y);
         }
-        bn::sprite_ptr s = bn::sprite_items::base_v_habilidad.create_sprite(x, y);
-        if(PALETAS_V_H[tipo2] != nullptr) {
-            s.set_palette(*PALETAS_V_H[tipo2]);
-        }
-        return s;
+        return crear_con_paleta(bn::sprite_items::base_v_habilidad, PALETAS_V_H[tipo2], x, y);
     }
     case VSTAR:
         return bn::sprite_items::vstar.create_sprite(x, y);
@@ -194,20 +190,19 @@ bn::sprite_ptr crear_sprite_carta_tipos(uint8_t tipo1, uint8_t tipo2, bn::fixed 
         return bn::sprite_items::vmax_habilidad.create_sprite(x, y);
 
     case NO_POKEMON: {
-        bn::sprite_ptr s = bn::sprite_items::objeto.create_sprite(x, y);
+        const bn::sprite_palette_item *pal = nullptr;
         if(tipo2 == PARTIDARIO) {
-            s.set_palette(bn::sprite_palette_items::p_partidario);
+            pal = &bn::sprite_palette_items::p_partidario;
         } else if(tipo2 == ESTADIO) {
-            s.set_palette(bn::sprite_palette_items::p_estadio);
+            pal = &bn::sprite_palette_items::p_estadio;
         }
-        return s;
+        return crear_con_paleta(bn::sprite_items::objeto, pal, x, y);
     }
     case ENERGIAS_BASICA: {
-        bn::sprite_ptr s = bn::sprite_items::energia_agua.create_sprite(x, y);
-        if(PALETAS_ENERGIA[tipo2] != nullptr) {
-            s.set_palette(*PALETAS_ENERGIA[tipo2]);
-        }
-        return s;
+        return crear_con_paleta(bn::sprite_items::energia_agua, PALETAS_ENERGIA[tipo2], x, y);
+    }
+    case ENERGIAS_ESPECIAL: {
+        return bn::sprite_items::energia_golpe_fusion.create_sprite(x, y);
     }
     default:
         return bn::sprite_items::carta_back.create_sprite(x, y);

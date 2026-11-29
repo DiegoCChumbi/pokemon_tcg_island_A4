@@ -6,7 +6,7 @@
 #include "bn_sprite_ptr.h"
 #include "bn_sprite_text_generator.h"
 #include "bn_vector.h"
-#include "common_variable_8x8_sprite_font.h"
+#include "fuente_compacta.h"
 
 #include "enumeraciones.h"
 #include "funciones_combate.h"
@@ -44,14 +44,15 @@ bn::vector<IdCarta, 60> construir_deck_mew_fusion() {
   agregar_copias(deck, ULTRA_BALL, 4);
 
   // Energías (11) -> Total = 60 cartas (60 bytes en RAM)
-  agregar_copias(deck, ENERGIA_PSIQUICA, 11);
+  agregar_copias(deck, ENERGIA_PSIQUICA, 7);
+  agregar_copias(deck, ENERGIA_GOLPE_FUSION, 4);
 
   return deck;
 }
 
 void esperar_inicio_con_entropia(bn::random &random) {
   bn::regular_bg_ptr fondo = bn::regular_bg_items::playmat.create_bg(0, 0);
-  bn::sprite_text_generator text(common::variable_8x8_sprite_font);
+  bn::sprite_text_generator text(fuente_compacta_sprite_font);
   text.set_center_alignment();
 
   bn::vector<bn::sprite_ptr, 32> sprites;

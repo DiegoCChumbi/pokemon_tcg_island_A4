@@ -63,11 +63,11 @@ main.o: /home/chumbi/Proyectos/pokemon_tcg_island_A4/src/main.cpp \
  /home/chumbi/Proyectos/butano/butano/include/bn_power_of_two.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_utf8_character.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_vector.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/../butano/common/include/common_variable_8x8_sprite_font.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/fuente_compacta.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_font.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_common_variable_8x8_font.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_fuente_compacta.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_common.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h \
@@ -141,11 +141,11 @@ main.o: /home/chumbi/Proyectos/pokemon_tcg_island_A4/src/main.cpp \
 /home/chumbi/Proyectos/butano/butano/include/bn_power_of_two.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_utf8_character.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_vector.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/../butano/common/include/common_variable_8x8_sprite_font.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/fuente_compacta.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_font.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_common_variable_8x8_font.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_fuente_compacta.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_common.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h:

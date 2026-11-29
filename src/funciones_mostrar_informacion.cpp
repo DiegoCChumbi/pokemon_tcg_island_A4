@@ -13,7 +13,7 @@
 #include "bn_sprite_text_generator.h"
 #include "bn_string.h"
 #include "bn_vector.h"
-#include "common_variable_8x8_sprite_font.h"
+#include "fuente_compacta.h"
 
 #include "bn_affine_bg_items_pantalla_gris.h"
 #include "bn_regular_bg_items_informacion_cartas.h"
@@ -147,7 +147,7 @@ void mostrar_informacion(IdCarta id) {
     temp.set_bg_priority(1);
   }
 
-  bn::sprite_text_generator text_gen(common::variable_8x8_sprite_font);
+  bn::sprite_text_generator text_gen(fuente_compacta_sprite_font);
   text_gen.set_left_alignment();
   text_gen.set_bg_priority(1);
 

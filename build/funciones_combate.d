@@ -71,6 +71,7 @@ funciones_combate.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_affine_bg_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_affine_bg_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_blending.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_color.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_core.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_vblank_callback_type.h \
@@ -98,12 +99,10 @@ funciones_combate.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_regular_bg_tiles_item.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_regular_bg_items_playmat.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_regular_bg_ptr.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_boton_listo.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_boton_usar.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_carta_back.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_coin.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_flecha.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_flecha_alt.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_text_generator.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_vector.h \
@@ -114,10 +113,10 @@ funciones_combate.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_utf8_character.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_string.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_window.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/../butano/common/include/common_variable_8x8_sprite_font.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/fuente_compacta.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_font.h \
- /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_common_variable_8x8_font.h
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_fuente_compacta.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/funciones_combate.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_array.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_assert.h:
@@ -189,6 +188,7 @@ funciones_combate.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_affine_bg_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_affine_bg_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_blending.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_color.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_core.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_string_view.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_vblank_callback_type.h:
@@ -216,12 +216,10 @@ funciones_combate.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_regular_bg_tiles_item.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_regular_bg_items_playmat.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_regular_bg_ptr.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_boton_listo.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_boton_usar.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_carta_back.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_coin.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_flecha.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_flecha_alt.h:
-/home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_text_generator.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_vector.h:
@@ -232,7 +230,7 @@ funciones_combate.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_utf8_character.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_string.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_window.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/../butano/common/include/common_variable_8x8_sprite_font.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/include/fuente_compacta.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_font.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_fuente_compacta.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_utf8_characters_map.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_common_variable_8x8_font.h:

@@ -26,6 +26,7 @@ struct EstadoJugador {
   bn::vector<IdCarta, 60> mano;
   bn::vector<bn::sprite_ptr, 60> mano_sprites;
   bn::vector<IdCarta, 60> descarte;
+  bn::optional<bn::sprite_ptr> sprite_descarte;
   bn::vector<IdCarta, 6> premios;
   bn::array<SlotPokemon, 6> campo; // [0] = Activo, [1..5] = Banca
 
@@ -39,7 +40,10 @@ struct EstadoJugador {
   int primer_slot_libre_banca() const;
   int contar_golpe_fusion_en_campo() const;
   int contar_energias_en_campo() const;
+  int contar_energias_golpe_fusion_en_campo() const;
   void unir_energia_a_slot(int slot, uint8_t tipo_energia);
+  void descartar_energias_golpe_fusion_invalidas();
+  void refrescar_sprite_descarte();
   void iniciar_nuevo_turno();
 };
 
@@ -51,6 +55,7 @@ calcular_danho_ataque(const EstadoJugador &atacante, int slot_atacante_idx,
 
 // Primitivas reutilizables del tablero para los efectos de cartas
 void mostrar_anuncio(bn::string_view mensaje, int frames = 55);
+bool lanzar_moneda(bn::random &random);
 void robar_cartas(EstadoJugador &jug, bn::sprite_ptr &sprite_tope_deck,
                   int cantidad);
 void agregar_a_mano(EstadoJugador &jug, IdCarta id);
@@ -62,13 +67,15 @@ int seleccionar_slot_campo(EstadoJugador &j_hum, EstadoJugador &j_opo,
                            bool solo_banca = false,
                            FnFiltroSlot filtro = nullptr,
                            bool permitir_cancelar = true,
-                           int slot_excluido = -1);
+                           int slot_excluido = -1,
+                           bn::string_view titulo = "");
 int elegir_objetivo_campo(EstadoJugador &quien_decide, EstadoJugador &objetivo,
                           bn::sprite_ptr &flecha, int condicion,
                           bool solo_banca = false,
                           FnFiltroSlot filtro = nullptr,
                           bool permitir_cancelar = true,
-                          int slot_excluido = -1);
+                          int slot_excluido = -1,
+                          bn::string_view titulo = "");
 int elegir_carta_deck(EstadoJugador &quien_decide, EstadoJugador &otro,
                       bn::sprite_ptr &flecha, FnFiltroCarta filtro = nullptr,
                       bn::string_view titulo = "Elige carta del mazo",

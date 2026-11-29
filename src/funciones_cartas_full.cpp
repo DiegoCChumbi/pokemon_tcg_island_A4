@@ -3,9 +3,11 @@
 
 #include "bn_sprite_builder.h"
 #include "bn_sprite_palette_item.h"
+#include "bn_sprite_palette_ptr.h"
 
 // Bases
 #include "bn_sprite_items_full_no_pokemon_base.h"
+#include "bn_sprite_items_energia_full_golpe_fusion.h"
 #include "bn_sprite_items_full_normal_base.h"
 #include "bn_sprite_items_full_v_base.h"
 #include "bn_sprite_items_full_vmax_base.h"
@@ -114,14 +116,21 @@ constexpr const bn::sprite_item *SPRITES_FULL_ENERGIA[11] = {
 void agregar_marco_triple(const bn::sprite_item &base_item,
                           const bn::sprite_palette_item *paleta, int x, int y,
                           bn::vector<bn::sprite_ptr, 4> &imagen) {
+  const bn::sprite_palette_item &pal_ref =
+      paleta != nullptr ? *paleta : base_item.palette_item();
+  bn::optional<bn::sprite_palette_ptr> pal_opt =
+      pal_ref.create_palette_optional();
+  if (!pal_opt.has_value()) {
+    return;
+  }
+  const bn::sprite_item item(base_item.shape_size(), base_item.tiles_item(),
+                             pal_ref);
   for (int n = 0; n < 3; ++n) {
-    bn::sprite_builder builder(base_item, n);
-    builder.set_position(x, y + 64 * n);
-    bn::sprite_ptr temp = builder.release_build();
-    if (paleta != nullptr) {
-      temp.set_palette(*paleta);
+    bn::optional<bn::sprite_ptr> s =
+        item.create_sprite_optional(x, y + 64 * n, n);
+    if (s.has_value()) {
+      imagen.push_back(bn::move(*s));
     }
-    imagen.push_back(bn::move(temp));
   }
 }
 
@@ -175,14 +184,26 @@ bn::vector<bn::sprite_ptr, 4> dibuja_carta_full(IdCarta id, int x, int y) {
     agregar_marco_triple(*item_energia, nullptr, x, y, imagen);
     return imagen;
   }
+  case ENERGIAS_ESPECIAL: {
+    agregar_marco_triple(bn::sprite_items::energia_full_golpe_fusion, nullptr,
+                         x, y, imagen);
+    return imagen;
+  }
   default:
     return imagen;
   }
 
   // Agrega el arte central si existe en la tabla
   if (info.arte_full != nullptr) {
-    imagen.push_back(info.arte_full->create_sprite(x + info.offset_x_arte,
-                                                   y + info.offset_y_arte));
+    bn::optional<bn::sprite_palette_ptr> pal_arte =
+        info.arte_full->palette_item().create_palette_optional();
+    if (pal_arte.has_value()) {
+      bn::optional<bn::sprite_ptr> arte = info.arte_full->create_sprite_optional(
+          x + info.offset_x_arte, y + info.offset_y_arte);
+      if (arte.has_value()) {
+        imagen.push_back(bn::move(*arte));
+      }
+    }
   }
 
   return imagen;

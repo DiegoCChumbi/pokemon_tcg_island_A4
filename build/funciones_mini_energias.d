@@ -31,7 +31,8 @@ funciones_mini_energias.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_vector_fwd.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_common.h \
- /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_mini_energia_base.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_builder.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_camera_ptr.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_shape_size.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_bpp_mode.h \
@@ -44,7 +45,14 @@ funciones_mini_energias.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_compression_type.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_color.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_tiles_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_affine_mat_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_double_size_mode.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_mini_energia_base.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_mini_energia_agua.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_mini_energia_electrico.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_mini_energia_fuego.h \
@@ -85,7 +93,8 @@ funciones_mini_energias.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_vector_fwd.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_common.h:
-/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_mini_energia_base.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_builder.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_camera_ptr.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_shape_size.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_bpp_mode.h:
@@ -98,7 +107,14 @@ funciones_mini_energias.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_compression_type.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_color.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_tiles_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_affine_mat_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_double_size_mode.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_mini_energia_base.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_mini_energia_agua.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_mini_energia_electrico.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_mini_energia_fuego.h:

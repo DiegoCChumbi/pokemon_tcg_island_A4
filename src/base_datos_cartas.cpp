@@ -32,6 +32,10 @@ bool filtro_energia_basica(const InfoCarta &info) {
   return info.tipo1 == ENERGIAS_BASICA;
 }
 
+bool filtro_energia_golpe_fusion(const InfoCarta &info) {
+  return info.id == ENERGIA_GOLPE_FUSION;
+}
+
 bool filtro_pokemon_basico(const InfoCarta &info) { return info.es_basico(); }
 
 bool filtro_es_pokemon(const InfoCarta &info) { return info.es_pokemon(); }
@@ -138,9 +142,9 @@ void efecto_gotas_brillantes(EstadoJugador &atacante, EstadoJugador &defensor,
       bn::string<24> msg = "Contador ";
       msg.append(bn::to_string<8>(c + 1));
       msg.append("/5 (+10)");
-      mostrar_anuncio(msg, 20);
       slot_obj = elegir_objetivo_campo(atacante, defensor, flecha, DE_JUEGO_O,
-                                       false, filtro_slot_con_ps, false);
+                                       false, filtro_slot_con_ps, false, -1,
+                                       msg);
     } else {
       slot_obj = elegir_objetivo_campo(atacante, defensor, flecha, DE_JUEGO_O,
                                        false, filtro_slot_con_ps, false);
@@ -234,7 +238,7 @@ AtaqueResuelto resolver_golpe_fusion_cruzado(EstadoJugador &atacante,
 }
 
 void efecto_eco_melodioso(ContextoAtaque &ctx) {
-  ctx.danho = int16_t(70 * ctx.atacante.contar_energias_en_campo());
+  ctx.danho = int16_t(70 * ctx.atacante.contar_energias_golpe_fusion_en_campo());
 }
 
 void efecto_impulso_fotonico(ContextoAtaque &ctx) {
@@ -301,7 +305,7 @@ bool jugar_pase_combate_vip(ContextoCarta &ctx) {
     }
     return false;
   }
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
   int bajados = 0;
@@ -337,7 +341,7 @@ bool jugar_ordenes_de_jefes(ContextoCarta &ctx) {
     }
     return false;
   }
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   int slot_rival = elegir_objetivo_campo(ctx.jugador, ctx.oponente, ctx.flecha,
                                          DE_JUEGO_O, true);
   if (slot_rival <= 0) {
@@ -366,7 +370,7 @@ bool jugar_cramobot(ContextoCarta &ctx) {
     return false;
   }
 
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   int idx_otro_objeto = elegir_carta_mano(
       ctx.jugador, ctx.oponente, ctx.flecha, ctx.indice_mano, -1,
       filtro_carta_objeto, "Cramobot: Descarta 1 Objeto");
@@ -381,8 +385,8 @@ bool jugar_cramobot(ContextoCarta &ctx) {
   ctx.jugador.descarte.push_back(quitar_de_mano(ctx.jugador, primero));
   ctx.jugador.descarte.push_back(quitar_de_mano(ctx.jugador, segundo));
 
-  if (ctx.random.get_int(0, 2) == 1 && !ctx.jugador.deck.empty()) {
-    mostrar_anuncio("Cramobot: Cara! Busca 1 carta", 45);
+  if (lanzar_moneda(ctx.random) && !ctx.jugador.deck.empty()) {
+    mostrar_anuncio("Cramobot: Cara! Busca 1 carta", 40);
     int idx_buscada = elegir_carta_deck(ctx.jugador, ctx.oponente, ctx.flecha,
                                         nullptr, "Cramobot: Elige 1 carta",
                                         true);
@@ -405,7 +409,7 @@ bool jugar_brillo_de_camila(ContextoCarta &ctx) {
     }
     return false;
   }
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
 
@@ -422,7 +426,7 @@ bool jugar_brillo_de_camila(ContextoCarta &ctx) {
       break;
     }
     int idx_energia = elegir_carta_deck(ctx.jugador, ctx.oponente, ctx.flecha,
-                                        filtro_energia_basica,
+                                        filtro_energia_golpe_fusion,
                                         "Camila: Elige Energia", true);
     if (idx_energia == -1) {
       break;
@@ -450,7 +454,7 @@ bool jugar_cuerda_huida(ContextoCarta &ctx) {
   }
   int slot_banca_j = -1;
   if (ctx.jugador.cantidad_en_campo() >= 2) {
-    ctx.boton_usar.set_visible(false);
+    ctx.boton_usar.reset();
     slot_banca_j = elegir_objetivo_campo(ctx.jugador, ctx.oponente, ctx.flecha,
                                          DE_JUEGO_J, true);
     if (slot_banca_j <= 0) {
@@ -474,7 +478,7 @@ bool jugar_cuerda_huida(ContextoCarta &ctx) {
 }
 
 bool jugar_cristal_niebla(ContextoCarta &ctx) {
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   IdCarta id = quitar_de_mano(ctx.jugador, ctx.indice_mano);
   ctx.jugador.descarte.push_back(id);
   int idx_encontrado = elegir_carta_deck(
@@ -508,7 +512,7 @@ bool jugar_cambio(ContextoCarta &ctx) {
     }
     return false;
   }
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   int slot_banca = elegir_objetivo_campo(ctx.jugador, ctx.oponente, ctx.flecha,
                                          DE_JUEGO_J, true);
   if (slot_banca <= 0) {
@@ -528,7 +532,7 @@ bool jugar_ultra_ball(ContextoCarta &ctx) {
     }
     return false;
   }
-  ctx.boton_usar.set_visible(false);
+  ctx.boton_usar.reset();
   int desc1 = elegir_carta_mano(ctx.jugador, ctx.oponente, ctx.flecha,
                                 ctx.indice_mano, -1, nullptr,
                                 "Ultra Ball: Descarta 1/2");
@@ -1179,7 +1183,34 @@ constexpr InfoCarta TABLA_CARTAS[TOTAL_CARTAS] = {
      nullptr,
      0,
      0,
-     "Energía Psíquica Básica"}};
+     "Energía Psíquica Básica"},
+    // [ENERGIA_GOLPE_FUSION]
+    {ENERGIA_GOLPE_FUSION,
+     "Energía Golpe Fusión",
+     ENERGIAS_ESPECIAL,
+     GOLPE_FUSION,
+     0,
+     0,
+     false,
+     CARTA_NINGUNA,
+     ARQ_GOLPE_FUSION,
+     0,
+     0,
+     0,
+     0,
+     false,
+     false,
+     nullptr,
+     nullptr,
+     nullptr,
+     nullptr,
+     nullptr,
+     0,
+     {},
+     nullptr,
+     0,
+     0,
+     "Esta carta solo puede unirse a Pokémon Golpe Fusión. Si esta carta está unida a cualquier otro Pokémon que no sea un Pokémon Golpe Fusión, descarta esta carta. Mientras esta carta esté unida a 1 Pokémon, proporciona cualquier tipo de Energía, pero proporciona solo 1 Energía a la vez. Evita todos los efectos de las habilidades de tu rival infligidos al Pokémon al que esté unida esta carta."}};
 
 } // namespace
 

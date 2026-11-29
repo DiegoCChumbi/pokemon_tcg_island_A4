@@ -2,6 +2,7 @@
 #define BASE_DATOS_CARTAS_H
 
 #include "bn_common.h"
+#include "bn_optional.h"
 #include "bn_sprite_item.h"
 #include "enumeraciones.h"
 
@@ -27,7 +28,7 @@ struct ContextoCarta {
   EstadoJugador &oponente;
   int indice_mano;
   bn::sprite_ptr &flecha;
-  bn::sprite_ptr &boton_usar;
+  bn::optional<bn::sprite_ptr> &boton_usar;
   bn::sprite_ptr &sprite_tope_deck;
   int n_turno;
   bn::random &random;

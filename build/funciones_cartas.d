@@ -29,6 +29,7 @@ funciones_cartas.o: \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_common.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/base_datos_cartas.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_optional.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_shape_size.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_bpp_mode.h \
@@ -42,6 +43,13 @@ funciones_cartas.o: \
  /home/chumbi/Proyectos/butano/butano/include/bn_compression_type.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_color.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_builder.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_camera_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_tiles_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_affine_mat_ptr.h \
+ /home/chumbi/Proyectos/butano/butano/include/bn_sprite_double_size_mode.h \
  /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_carta_back.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_base.h \
@@ -58,6 +66,7 @@ funciones_cartas.o: \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_vstar_habilidad.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_objeto.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_agua.h \
+ /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_golpe_fusion.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_agua.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_dragon.h \
  /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_electrico.h \
@@ -128,6 +137,7 @@ funciones_cartas.o: \
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/enumeraciones.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_common.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/include/base_datos_cartas.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_optional.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_shape_size.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_bpp_mode.h:
@@ -141,6 +151,13 @@ funciones_cartas.o: \
 /home/chumbi/Proyectos/butano/butano/include/bn_compression_type.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_color.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_builder.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_camera_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_item.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_tiles_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_affine_mat_ptr.h:
+/home/chumbi/Proyectos/butano/butano/include/bn_sprite_double_size_mode.h:
 /home/chumbi/Proyectos/butano/butano/include/bn_sprite_palette_item.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_carta_back.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_base.h:
@@ -157,6 +174,7 @@ funciones_cartas.o: \
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_vstar_habilidad.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_objeto.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_agua.h:
+/home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_items_energia_golpe_fusion.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_agua.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_dragon.h:
 /home/chumbi/Proyectos/pokemon_tcg_island_A4/build/bn_sprite_palette_items_p_electrico.h:

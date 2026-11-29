@@ -9,9 +9,9 @@
 //
 //	playmat_bn_gfx, 256x256@4, 
 //	+ palette 16 entries, not compressed
-//	+ 83 tiles (t|f|p reduced) not compressed
+//	+ 81 tiles (t|f|p reduced) not compressed
 //	+ regular map (flat), not compressed, 32x32 
-//	Total size: 32 + 2656 + 2048 = 4736
+//	Total size: 32 + 2592 + 2048 = 4672
 //
 //	Exported by Cearn's GBA Image Transmogrifier, v0.9.2
 //	( http://www.coranac.com/projects/#grit )
@@ -21,8 +21,8 @@
 #ifndef GRIT_PLAYMAT_BN_GFX_H
 #define GRIT_PLAYMAT_BN_GFX_H
 
-#define playmat_bn_gfxTilesLen 2656
-extern const bn::tile playmat_bn_gfxTiles[83];
+#define playmat_bn_gfxTilesLen 2592
+extern const bn::tile playmat_bn_gfxTiles[81];
 
 #define playmat_bn_gfxMapLen 2048
 extern const bn::regular_bg_map_cell playmat_bn_gfxMap[1024];
@@ -37,7 +37,7 @@ extern const bn::color playmat_bn_gfxPal[16];
 namespace bn::regular_bg_items
 {
     constexpr inline regular_bg_item playmat(
-            regular_bg_tiles_item(span<const tile>(playmat_bn_gfxTiles, 83), bpp_mode::BPP_4, compression_type::NONE), 
+            regular_bg_tiles_item(span<const tile>(playmat_bn_gfxTiles, 81), bpp_mode::BPP_4, compression_type::NONE), 
             bg_palette_item(span<const color>(playmat_bn_gfxPal, 16), bpp_mode::BPP_4, compression_type::NONE),
             regular_bg_map_item(playmat_bn_gfxMap[0], size(32, 32), compression_type::NONE, 1, false));
 }

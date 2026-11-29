@@ -14,7 +14,8 @@ enum Tipo1 : uint8_t {
   VMAX,
   VMAX_H,
   NO_POKEMON,
-  ENERGIAS_BASICA
+  ENERGIAS_BASICA,
+  ENERGIAS_ESPECIAL
 };
 
 enum Tipo2 : uint8_t {
@@ -28,7 +29,8 @@ enum Tipo2 : uint8_t {
   METAL,
   PLANTA,
   PSIQUICO,
-  SINIESTRO
+  SINIESTRO,
+  GOLPE_FUSION
 };
 
 enum Tipo2_no_pokemon : uint8_t { OBJETO = 1, PARTIDARIO, ESTADIO };
@@ -74,6 +76,7 @@ enum IdCarta : uint8_t {
   CAMBIO,
   ULTRA_BALL,
   ENERGIA_PSIQUICA,
+  ENERGIA_GOLPE_FUSION,
 
   TOTAL_CARTAS
 };

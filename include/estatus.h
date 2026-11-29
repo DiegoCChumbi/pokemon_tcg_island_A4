@@ -42,6 +42,8 @@ public:
   const bn::vector<uint8_t, 10> &obtener_energias() const {
     return energias_atachadas;
   }
+  bool tiene_energia_golpe_fusion() const;
+  int contar_energias_golpe_fusion() const;
 
   void colocar_basico(IdCarta id, bn::fixed_point pos);
   void evolucionar(IdCarta id_evo, bn::fixed_point pos);
@@ -66,6 +68,7 @@ public:
   void ocultar_sprites(bool ocultar);
   void liberar_sprites();
   void reconstruir_sprites(bn::fixed_point pos);
+  void animar_ko();
   void limpiar();
 
   // Verifica si las energias unidas cubren el costo del ataque indicado (0 o 1)

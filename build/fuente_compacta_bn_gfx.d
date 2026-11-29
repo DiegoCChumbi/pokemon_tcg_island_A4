@@ -1,0 +1,1 @@
+fuente_compacta_bn_gfx.o: fuente_compacta_bn_gfx.s

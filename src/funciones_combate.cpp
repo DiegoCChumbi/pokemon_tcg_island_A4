@@ -1779,17 +1779,34 @@ int elegir_opcion_menu_derecha(const char *const *etiquetas, int num_opciones,
   return elegido;
 }
 
-bool confirmar_accion(bn::string_view pregunta) {
+bool elegir_dos_opciones(bn::string_view pregunta, bn::string_view opciones_txt) {
   espera_a_soltado();
   espera_b_soltado();
 
   bn::sprite_text_generator text_gen(fuente_compacta_sprite_font);
   text_gen.set_center_alignment();
   text_gen.set_bg_priority(0);
+  int w1 = text_gen.width(pregunta);
+  int w2 = text_gen.width(opciones_txt);
+  int ancho = (w1 > w2 ? w1 : w2) + 20;
+  if (ancho < 88) {
+    ancho = 88;
+  } else if (ancho > 228) {
+    ancho = 228;
+  }
+  int mitad = ancho / 2;
+  int cx = POS_TABLERO[0].x().integer();
+  if (cx + mitad > 118) {
+    cx = 118 - mitad;
+  }
+  if (cx - mitad < -118) {
+    cx = -118 + mitad;
+  }
+
   bn::vector<bn::sprite_ptr, 32> sprites;
-  CajaFondoRect fondo(-16, -96, 16, 96);
-  text_gen.generate(0, -8, pregunta, sprites);
-  text_gen.generate(0, 6, "A: Si   B: No", sprites);
+  CajaFondoRect fondo(-16, cx - mitad, 16, cx + mitad);
+  text_gen.generate(cx, -8, pregunta, sprites);
+  text_gen.generate(cx, 6, opciones_txt, sprites);
 
   while (true) {
     if (bn::keypad::a_pressed()) {
@@ -1802,6 +1819,10 @@ bool confirmar_accion(bn::string_view pregunta) {
     }
     bn::core::update();
   }
+}
+
+bool confirmar_accion(bn::string_view pregunta) {
+  return elegir_dos_opciones(pregunta, "A: Si   B: No");
 }
 
 namespace {
@@ -1915,9 +1936,15 @@ bool intentar_jugar_carta_mano(EstadoJugador &j_hum, EstadoJugador &j_opo,
 
       // 4. CARTAS DE ENTRENADOR (OBJETO, PARTIDARIO, ESTADIO - 100% GENERICO)
       if (info.tipo1 == NO_POKEMON) {
-        if (info.tipo2 == PARTIDARIO && j_hum.partidario_usado_este_turno) {
-          mostrar_anuncio("Solo 1 Partidario por turno", 45);
-          break;
+        if (info.tipo2 == PARTIDARIO) {
+          if (n_turno == 1) {
+            mostrar_anuncio("Turno 1: No Partidario", 45);
+            break;
+          }
+          if (j_hum.partidario_usado_este_turno) {
+            mostrar_anuncio("Solo 1 Partidario por turno", 45);
+            break;
+          }
         }
 
         // Estadio genérico
@@ -1966,6 +1993,8 @@ bool intentar_jugar_carta_mano(EstadoJugador &j_hum, EstadoJugador &j_opo,
             if (info.tipo2 == PARTIDARIO) {
               j_hum.partidario_usado_este_turno = true;
             }
+            j_hum.descartar_energias_golpe_fusion_invalidas();
+            j_opo.descartar_energias_golpe_fusion_invalidas();
             return true;
           }
           break;
@@ -2048,6 +2077,11 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
 
   // 2. Retirar al Pokémon Activo eligiendo un Pokémon de la Banca
   if (elegida == ACC_RETIRAR) {
+    uint8_t cond_act = slot.obtener_condicion_especial();
+    if (cond_act == DORMIDO || cond_act == PARALIZADO) {
+      mostrar_anuncio("Estado impide retirar", 45);
+      return false;
+    }
     if (j_hum.retirada_usada_este_turno) {
       mostrar_anuncio("Ya retiraste este turno", 45);
       return false;
@@ -2084,6 +2118,11 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
     mostrar_anuncio("Turno 1: No se puede atacar", 45);
     return false;
   }
+  uint8_t cond_atk = slot.obtener_condicion_especial();
+  if (cond_atk == DORMIDO || cond_atk == PARALIZADO) {
+    mostrar_anuncio("Estado impide atacar", 45);
+    return false;
+  }
   if (slot.bloqueado_atacar()) {
     mostrar_anuncio("Tecno Shock: No puede atacar", 45);
     return false;
@@ -2093,6 +2132,15 @@ bool interactuar_slot_campo_jugador(EstadoJugador &j_hum, EstadoJugador &j_opo,
       elegir_ataque_pokemon(slot, slot.id_carta(), flecha, true);
   if (ataque_elegido == -1) {
     return false;
+  }
+
+  if (cond_atk == CONFUNDIDO && !lanzar_moneda(random)) {
+    mostrar_anuncio("Confusion: -30 PS!", 45);
+    slot.recibir_danho(30);
+    if (slot.obtener_ps_restantes() <= 0) {
+      debilitar_slot(j_hum, 0, j_opo, &flecha);
+    }
+    return true;
   }
 
   return ejecutar_ataque(j_hum, j_opo, ataque_elegido, flecha, random);
@@ -2214,7 +2262,8 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
       continue;
     }
 
-    if (info_m.tipo2 == PARTIDARIO && j_opo.partidario_usado_este_turno) {
+    if (info_m.tipo2 == PARTIDARIO &&
+        (n_turno == 1 || j_opo.partidario_usado_este_turno)) {
       continue;
     }
 
@@ -2229,6 +2278,8 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
         if (info_m.tipo2 == PARTIDARIO) {
           j_opo.partidario_usado_este_turno = true;
         }
+        j_opo.descartar_energias_golpe_fusion_invalidas();
+        j_hum.descartar_energias_golpe_fusion_invalidas();
         BN_LOG("[BOT] Jugo ", info_m.nombre, " OK -> mano=", j_opo.mano.size());
         // Si la carta modifico la mano (ej. Ultra Ball), ajustamos el indice
         if (i >= j_opo.mano.size()) {
@@ -2321,7 +2372,9 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
 
   // 6. Fase de Ataque de la IA
   SlotPokemon &activo_ia = j_opo.campo[0];
-  if (activo_ia.ocupado() && !activo_ia.bloqueado_atacar()) {
+  uint8_t cond_ia = activo_ia.obtener_condicion_especial();
+  if (n_turno > 1 && activo_ia.ocupado() && !activo_ia.bloqueado_atacar() &&
+      cond_ia != DORMIDO && cond_ia != PARALIZADO) {
     const InfoCarta &info_act = obtener_info_carta(activo_ia.id_carta());
     int mejor_ataque = -1;
     for (int a = info_act.num_ataques - 1; a >= 0; --a) {
@@ -2334,7 +2387,15 @@ void turno_oponente(EstadoJugador &j_opo, EstadoJugador &j_hum,
       mostrar_preview_bot(activo_ia.id_carta());
       BN_LOG("[BOT] Ataca con ", info_act.nombre, " (ataque=", mejor_ataque, ")");
       wait_frames(DELAY_ACCION_BOT_FRAMES);
-      ejecutar_ataque(j_opo, j_hum, mejor_ataque, flecha_ia, random);
+      if (cond_ia == CONFUNDIDO && !lanzar_moneda(random)) {
+        mostrar_anuncio("Confusion rival: -30 PS!", 45);
+        activo_ia.recibir_danho(30);
+        if (activo_ia.obtener_ps_restantes() <= 0) {
+          debilitar_slot(j_opo, 0, j_hum, nullptr);
+        }
+      } else {
+        ejecutar_ataque(j_opo, j_hum, mejor_ataque, flecha_ia, random);
+      }
     } else {
       BN_LOG("[BOT] Termina turno sin atacar (energia insuficiente)");
       mostrar_anuncio("Rival termina su turno", 40);
@@ -2738,6 +2799,46 @@ void barajear_mazo(bn::vector<IdCarta, 60> &deck, bn::random &random) {
   }
 }
 
+void chequeo_pokemon_entre_turnos(EstadoJugador &quien_termino,
+                                  EstadoJugador &otro, bn::random &random) {
+  // La Parálisis se cura al terminar el turno del jugador afectado
+  if (quien_termino.campo[0].ocupado() &&
+      quien_termino.campo[0].obtener_condicion_especial() == PARALIZADO) {
+    quien_termino.campo[0].establecer_condicion_especial(NINGUNO);
+  }
+
+  EstadoJugador *par[2] = {&quien_termino, &otro};
+  for (int i = 0; i < 2; ++i) {
+    EstadoJugador &jug = *par[i];
+    EstadoJugador &riv = *par[1 - i];
+    SlotPokemon &act = jug.campo[0];
+    if (!act.ocupado()) {
+      continue;
+    }
+    uint8_t cond = act.obtener_condicion_especial();
+    if (cond == ENVENENADO) {
+      mostrar_anuncio("Veneno: -10 PS", 35);
+      act.recibir_danho(10);
+    } else if (cond == QUEMADO) {
+      mostrar_anuncio("Quemadura: -20 PS", 35);
+      act.recibir_danho(20);
+      if (act.obtener_ps_restantes() > 0 && lanzar_moneda(random)) {
+        act.establecer_condicion_especial(NINGUNO);
+        mostrar_anuncio("Quemadura curada!", 35);
+      }
+    } else if (cond == DORMIDO) {
+      if (lanzar_moneda(random)) {
+        act.establecer_condicion_especial(NINGUNO);
+        mostrar_anuncio("Pokemon desperto!", 35);
+      }
+    }
+    if (act.obtener_ps_restantes() <= 0) {
+      debilitar_slot(jug, 0, riv, nullptr);
+      jug.refrescar_sprite_descarte();
+    }
+  }
+}
+
 // ============================================================================
 // FUNCIÓN PRINCIPAL DE COMBATE
 // ============================================================================
@@ -2754,6 +2855,17 @@ void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
   oponente.quien = OPONENTE;
   oponente.deck = mazo_inicial_o;
 
+  // Moneda inicial: el jugador elige Cara o Sello antes de lanzar
+  bool eligio_cara = elegir_dos_opciones("Elige moneda", "A: Cara   B: Sello");
+  bool salio_cara = lanzar_moneda(random);
+  bool jugador_va_primero = false;
+  if (salio_cara == eligio_cara) {
+    jugador_va_primero = confirmar_accion("Ganaste! Ir primero?");
+  } else {
+    mostrar_anuncio("Rival gano y va 1ro", 50);
+    jugador_va_primero = false;
+  }
+
   // Decks
   bn::sprite_ptr jugador_inferior =
       bn::sprite_items::carta_back.create_sprite(POS_TABLERO[12]);
@@ -2765,12 +2877,13 @@ void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
   bn::sprite_ptr oponente_superior =
       bn::sprite_items::carta_back.create_sprite(POS_TABLERO[13]);
 
-  // Barajeo y mano inicial del jugador (con Mulligan automático si no hay
-  // básicos)
+  // Barajeo y mano inicial del jugador (con Mulligan)
+  int mulligans_j = 0;
   barajear_mazo(jugador.deck, random);
   robar_cartas(jugador, jugador_superior, 7);
   while (!mano_tiene_basico(jugador)) {
-    mostrar_anuncio("No tienes Pokemon basicos", 60);
+    ++mulligans_j;
+    mostrar_anuncio("No tienes Pokemon basicos", 55);
     while (!jugador.mano.empty()) {
       jugador.deck.push_back(jugador.mano.back());
       jugador.mano.pop_back();
@@ -2780,11 +2893,13 @@ void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
     robar_cartas(jugador, jugador_superior, 7);
   }
 
-  // Barajeo y mano inicial del oponente
+  // Barajeo y mano inicial del oponente (con Mulligan)
+  int mulligans_o = 0;
   barajear_mazo(oponente.deck, random);
   robar_cartas(oponente, oponente_superior, 7);
   while (!mano_tiene_basico(oponente)) {
-    mostrar_anuncio("Rival no tiene basicos", 60);
+    ++mulligans_o;
+    mostrar_anuncio("Rival no tiene basicos", 55);
     while (!oponente.mano.empty()) {
       oponente.deck.push_back(oponente.mano.back());
       oponente.mano.pop_back();
@@ -2792,6 +2907,21 @@ void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
     oponente.mano_sprites.clear();
     barajear_mazo(oponente.deck, random);
     robar_cartas(oponente, oponente_superior, 7);
+  }
+
+  // Cartas extra por diferencia neta de Mulligans (regla oficial)
+  if (mulligans_o > mulligans_j) {
+    int extra = mulligans_o - mulligans_j;
+    bn::string<32> preg = "Robar ";
+    preg.append(bn::to_string<4>(extra));
+    preg.append(extra == 1 ? " carta (Mulligan)?" : " cartas (Mulligan)?");
+    if (confirmar_accion(preg)) {
+      robar_cartas(jugador, jugador_superior, extra);
+    }
+  } else if (mulligans_j > mulligans_o) {
+    int extra = mulligans_j - mulligans_o;
+    mostrar_anuncio("Rival roba por Mulligan", 45);
+    robar_cartas(oponente, oponente_superior, extra);
   }
 
   // Colocar 6 premios para cada jugador
@@ -2815,36 +2945,55 @@ void combate(const bn::vector<IdCarta, 60> &mazo_inicial_j,
   IdCarta estadio_activo = CARTA_NINGUNA;
   bn::optional<bn::sprite_ptr> sprite_estadio;
   int n_turno = 1;
+  bool turno_es_jugador = jugador_va_primero;
 
   // Bucle principal de turnos
   while (true) {
-    // Verificar condiciones de victoria/derrota antes del turno
-    if (jugador.deck.empty()) {
-      mostrar_anuncio("Sin cartas en mazo: Derrota!", 120);
-      return;
+    if (turno_es_jugador) {
+      if (jugador.deck.empty()) {
+        mostrar_anuncio("Sin cartas en mazo: Derrota!", 120);
+        return;
+      }
+      turno_jugador(jugador, oponente, jugador_superior, estadio_activo,
+                    sprite_estadio, n_turno, random);
+
+      if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
+        mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
+        return;
+      }
+      chequeo_pokemon_entre_turnos(jugador, oponente, random);
+      if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
+        mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
+        return;
+      }
+      if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
+        mostrar_anuncio("DERROTA! El rival gano", 150);
+        return;
+      }
+    } else {
+      if (oponente.deck.empty()) {
+        mostrar_anuncio("Rival sin mazo: VICTORIA!", 150);
+        return;
+      }
+      turno_oponente(oponente, jugador, oponente_superior, estadio_activo,
+                     sprite_estadio, n_turno, random);
+
+      if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
+        mostrar_anuncio("DERROTA! El rival gano", 150);
+        return;
+      }
+      chequeo_pokemon_entre_turnos(oponente, jugador, random);
+      if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
+        mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
+        return;
+      }
+      if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
+        mostrar_anuncio("DERROTA! El rival gano", 150);
+        return;
+      }
     }
-    turno_jugador(jugador, oponente, jugador_superior, estadio_activo,
-                  sprite_estadio, n_turno, random);
 
-    if (jugador.premios.empty() || !oponente.campo[0].ocupado()) {
-      mostrar_anuncio("VICTORIA! Ganaste el duelo!", 150);
-      return;
-    }
-
-    ++n_turno;
-
-    if (oponente.deck.empty()) {
-      mostrar_anuncio("Rival sin mazo: VICTORIA!", 150);
-      return;
-    }
-    turno_oponente(oponente, jugador, oponente_superior, estadio_activo,
-                   sprite_estadio, n_turno, random);
-
-    if (oponente.premios.empty() || !jugador.campo[0].ocupado()) {
-      mostrar_anuncio("DERROTA! El rival gano", 150);
-      return;
-    }
-
+    turno_es_jugador = !turno_es_jugador;
     ++n_turno;
     bn::core::update();
   }
